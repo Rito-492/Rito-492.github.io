@@ -1,0 +1,349 @@
+---
+import Icon from './Icon.astro';
+
+interface Props {
+	title: string;
+}
+
+const { title } = Astro.props;
+---
+
+<div class="post-share" data-post-share data-post-title={title}>
+	<div class="post-share-actions">
+		<button
+			type="button"
+			class="post-share-btn"
+			data-share-copy
+			hidden
+			aria-label="复制文章链接"
+		>
+			<Icon name="link" size={16} />
+			<span class="post-share-label">Copy link</span>
+		</button>
+		<button type="button" class="post-share-btn" data-share-native hidden aria-label="分享文章">
+			<Icon name="share-2" size={16} />
+			<span class="post-share-label">Share</span>
+		</button>
+	</div>
+	<span class="post-share-status" data-share-status role="status" aria-live="polite"></span>
+	<input
+		class="post-share-url"
+		data-share-url
+		type="text"
+		readonly
+		hidden
+		aria-label="文章链接，请手动复制"
+	/>
+</div>
+
+<script>
+	// 复制 / 系统分享：View Transitions 安全（每次导航后重 init；文档级委托只绑一次）
+	const COPY_LABEL = 'Copy link';
+	const COPIED_LABEL = 'Copied!';
+	const COPY_FEEDBACK_MS = 2000;
+
+	let copyResetTimer: number | undefined;
+	let statusClearTimer: number | undefined;
+
+	function getCanonicalUrl(): string {
+		const href = document.querySelector<HTMLLinkElement>('link[rel="canonical"]')?.href ?? '';
+		return /^https?:\/\//.test(href) ? href : '';
+	}
+
+	function getShareTitle(root: HTMLElement): string {
+		return root.dataset.postTitle?.trim() || document.title;
+	}
+
+	function canNativeShare(data: { title: string; url: string }): boolean {
+		if (!window.isSecureContext || typeof navigator.share !== 'function') return false;
+		if (typeof navigator.canShare !== 'function') return true;
+		try {
+			// 用实际分享数据预检，避免按钮出现后点击时才失败
+			return navigator.canShare(data);
+		} catch {
+			return false;
+		}
+	}
+
+	function setStatus(root: HTMLElement, message: string, clearAfterMs?: number) {
+		window.clearTimeout(statusClearTimer);
+		statusClearTimer = undefined;
+		const status = root.querySelector<HTMLElement>('[data-share-status]');
+		if (!status) return;
+		status.textContent = message;
+		// 成功由按钮自身反馈；仅错误提示进入文档流，不为常态预留空白。
+		status.classList.toggle('is-error', message !== '' && message !== '链接已复制');
+		if (!message || !clearAfterMs) return;
+		statusClearTimer = window.setTimeout(() => {
+			statusClearTimer = undefined;
+			if (status.isConnected) {
+				status.textContent = '';
+				status.classList.remove('is-error');
+			}
+		}, clearAfterMs);
+	}
+
+	// 复制彻底失败时才展示，占正常文档流（罕见状态可把下方分页推开，不遮挡内容）
+	function setManualUrl(root: HTMLElement, url: string | null) {
+		const field = root.querySelector<HTMLInputElement>('[data-share-url]');
+		if (!field) return;
+		if (!url) {
+			field.hidden = true;
+			field.value = '';
+			return;
+		}
+		field.hidden = false;
+		field.value = url;
+		field.focus({ preventScroll: true });
+		field.select();
+	}
+
+	// 文案宽度由 CSS 固定，Copied! 切换/复位时按钮不跳
+	function setCopyButtonState(root: HTMLElement, copied: boolean) {
+		const button = root.querySelector<HTMLButtonElement>('[data-share-copy]');
+		const label = button?.querySelector<HTMLElement>('.post-share-label');
+		if (label) label.textContent = copied ? COPIED_LABEL : COPY_LABEL;
+		button?.classList.toggle('is-copied', copied);
+		window.clearTimeout(copyResetTimer);
+		copyResetTimer = undefined;
+		if (!copied) return;
+		copyResetTimer = window.setTimeout(() => {
+			copyResetTimer = undefined;
+			if (root.isConnected) setCopyButtonState(root, false);
+		}, COPY_FEEDBACK_MS);
+	}
+
+	// 隐藏 textarea + execCommand 兜底；结束后恢复原焦点与 selection
+	function legacyCopy(text: string): boolean {
+		const active = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+		const selection = document.getSelection();
+		const ranges: Range[] = [];
+		if (selection) {
+			for (let i = 0; i < selection.rangeCount; i += 1) {
+				ranges.push(selection.getRangeAt(i).cloneRange());
+			}
+		}
+
+		const field = document.createElement('textarea');
+		field.value = text;
+		field.setAttribute('readonly', '');
+		field.setAttribute('aria-hidden', 'true');
+		field.tabIndex = -1;
+		field.style.position = 'fixed';
+		field.style.top = '0';
+		field.style.left = '-9999px';
+		field.style.opacity = '0';
+		document.body.appendChild(field);
+		try {
+			field.focus({ preventScroll: true });
+			field.select();
+			field.setSelectionRange(0, text.length);
+			return document.execCommand('copy');
+		} catch {
+			return false;
+		} finally {
+			field.remove();
+			if (active?.isConnected) active.focus({ preventScroll: true });
+			if (selection) {
+				selection.removeAllRanges();
+				for (const range of ranges) selection.addRange(range);
+			}
+		}
+	}
+
+	async function copyText(text: string, root: HTMLElement): Promise<boolean> {
+		if (typeof navigator.clipboard?.writeText === 'function') {
+			try {
+				await navigator.clipboard.writeText(text);
+				return true;
+			} catch {
+				// 权限被拒 / 非安全上下文：继续走 execCommand 兜底
+			}
+		}
+		return root.isConnected && legacyCopy(text);
+	}
+
+	async function handleCopy(root: HTMLElement) {
+		if (root.dataset.busy === 'true') return;
+		const url = getCanonicalUrl();
+		if (!url) {
+			setStatus(root, '无法获取文章链接，请刷新页面后重试', 4000);
+			return;
+		}
+
+		root.dataset.busy = 'true';
+		try {
+			const copied = await copyText(url, root);
+			if (!root.isConnected) return; // 异步期间已导航：不要更新旧 DOM
+			setCopyButtonState(root, copied);
+			if (copied) {
+				setManualUrl(root, null);
+				setStatus(root, '链接已复制', COPY_FEEDBACK_MS);
+			} else {
+				setManualUrl(root, url);
+				setStatus(root, '复制失败，请手动选择链接复制');
+			}
+		} finally {
+			delete root.dataset.busy;
+		}
+	}
+
+	async function handleShare(root: HTMLElement) {
+		if (root.dataset.busy === 'true') return;
+		const url = getCanonicalUrl();
+		if (!url) {
+			setStatus(root, '无法获取文章链接，请刷新页面后重试', 4000);
+			return;
+		}
+
+		const data = { title: getShareTitle(root), url };
+		const button = root.querySelector<HTMLButtonElement>('[data-share-native]');
+		// 同步预检后立即调用 share：不插入 await，保留用户手势
+		if (!canNativeShare(data)) {
+			if (button) button.hidden = true;
+			setStatus(root, '当前环境不支持系统分享，请复制链接', 4000);
+			return;
+		}
+
+		root.dataset.busy = 'true';
+		try {
+			await navigator.share(data);
+		} catch (error) {
+			if (!root.isConnected) return;
+			// 用户取消分享：静默，不提示失败
+			if ((error as { name?: string } | null)?.name === 'AbortError') {
+				setStatus(root, '');
+				return;
+			}
+			setStatus(root, '分享失败，请复制链接后手动分享', 5000);
+		} finally {
+			delete root.dataset.busy;
+		}
+	}
+
+	function initPostShare() {
+		window.clearTimeout(copyResetTimer);
+		window.clearTimeout(statusClearTimer);
+		copyResetTimer = statusClearTimer = undefined;
+
+		document.querySelectorAll<HTMLElement>('[data-post-share]').forEach((root) => {
+			setCopyButtonState(root, false);
+			setStatus(root, '');
+			setManualUrl(root, null);
+
+			const url = getCanonicalUrl();
+			const copyButton = root.querySelector<HTMLButtonElement>('[data-share-copy]');
+			const shareButton = root.querySelector<HTMLButtonElement>('[data-share-native]');
+			// SSR 默认 hidden；有 JS 才展示可用控件，无 JS 不暴露失效按钮
+			if (copyButton) copyButton.hidden = url === '';
+			if (shareButton) {
+				shareButton.hidden =
+					url === '' || !canNativeShare({ title: getShareTitle(root), url });
+			}
+		});
+	}
+
+	initPostShare();
+	document.addEventListener('astro:page-load', initPostShare);
+
+	// 文档级点击委托只绑一次；目标元素在回调里实时查询，导航后不持有旧引用
+	document.addEventListener('click', (event) => {
+		const target = event.target instanceof Element ? event.target : null;
+		if (!target) return;
+		const root = target.closest<HTMLElement>('[data-post-share]');
+		if (!root) return;
+		if (target.closest('[data-share-copy]')) {
+			void handleCopy(root);
+		} else if (target.closest('[data-share-native]')) {
+			void handleShare(root);
+		}
+	});
+</script>
+
+<style>
+	/* 与版权文字组成轻量附注，不再画成一组表单按钮。 */
+	.post-share {
+		position: relative;
+		margin-top: 0.25rem;
+	}
+
+	.post-share-actions {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 1.5rem;
+	}
+
+	.post-share-btn {
+		display: inline-flex;
+		align-items: center;
+		justify-content: flex-start;
+		gap: 0.45rem;
+		min-height: 44px;
+		padding: 0;
+		border: 0;
+		background: none;
+		color: var(--color-text-muted);
+		font-family: inherit;
+		font-size: 0.78rem;
+		line-height: 1.5;
+		cursor: pointer;
+		transition: color var(--transition-fast);
+	}
+
+	.post-share-btn:hover,
+	.post-share-btn.is-copied {
+		color: var(--color-primary);
+	}
+
+	/* 显式覆盖 display，否则上面的 inline-flex 会盖过 UA 的 [hidden] 规则 */
+	.post-share-btn[hidden],
+	.post-share-url[hidden] {
+		display: none;
+	}
+
+	.post-share-label {
+		display: inline-block;
+		white-space: nowrap;
+	}
+
+	/* 固定 Copy link / Copied! 宽度，切换文案时按钮不跳 */
+	[data-share-copy] .post-share-label {
+		min-width: 9ch;
+		text-align: left;
+	}
+
+	/* 常态和成功只供读屏播报，不留一行空白；异常才展开可见提示。 */
+	.post-share-status:not(.is-error) {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		padding: 0;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
+	}
+
+	.post-share-status.is-error {
+		display: block;
+		margin-top: 0.35rem;
+		color: var(--color-text-muted);
+		font-size: 0.75rem;
+		line-height: 1.7;
+	}
+
+	.post-share-url {
+		display: block;
+		box-sizing: border-box;
+		width: 100%;
+		margin-top: 0.5rem;
+		padding: 0.45rem 0.6rem;
+		border: 1px solid var(--color-border);
+		border-radius: var(--radius-md);
+		background: var(--color-card);
+		color: var(--color-text);
+		font-family: var(--font-mono);
+		font-size: 0.78rem;
+		line-height: 1.5;
+	}
+</style>

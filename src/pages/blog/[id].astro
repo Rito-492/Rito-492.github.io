@@ -3,6 +3,7 @@ import { getCollection, render } from 'astro:content';
 import Layout from '../../layouts/Layout.astro';
 import GiscusComments from '../../components/GiscusComments.astro';
 import Icon from '../../components/Icon.astro';
+import PostShare from '../../components/PostShare.astro';
 import TocSidebar from '../../components/TocSidebar.astro';
 import { formatDate } from '../../lib/date';
 import { GISCUS, LICENSE, SITE } from '../../config';
@@ -95,6 +96,8 @@ const jsonLd = {
 				</a>{' '}
 				国际许可协议，转载请注明作者及原文链接。
 			</p>
+
+			<PostShare title={post.data.title} />
 
 			<nav class="post-nav">
 				{olderPost ? (
@@ -335,7 +338,7 @@ const jsonLd = {
 		gap: 1.5rem;
 		border-top: 1px solid var(--color-border);
 		padding-top: 1.5rem;
-		margin: 3rem 0 0.5rem;
+		margin: 1.5rem 0 0.5rem;
 	}
 
 	.post-nav a {
