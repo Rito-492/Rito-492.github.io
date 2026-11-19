@@ -11,6 +11,11 @@ body {
 	scroll-behavior: smooth;
 }
 
+html {
+	/* 长短页面预留同样宽的纵向滚动条空间，切页时居中布局不会横移。 */
+	scrollbar-gutter: stable;
+}
+
 /* 内容主栏：宽度与内边距由布局容器决定（layouts.css 的 .main-content / .full-width） */
 main {
 	position: relative;
