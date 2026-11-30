@@ -11,12 +11,11 @@ export const SITE = {
 	avatar: '/avatar.jpg',
 } as const;
 
-export type SocialId = 'email' | 'github' | 'steam';
+export type SocialId = 'email' | 'github';
 
 export const SOCIALS: ReadonlyArray<{ id: SocialId; label: string; href: string }> = [
 	{ id: 'email', label: 'Email', href: 'mailto:richardtowne8284@gmail.com' },
 	{ id: 'github', label: 'GitHub', href: 'https://github.com/Rito-492' },
-	{ id: 'steam', label: 'Steam', href: 'https://steamcommunity.com/profiles/76561199226205480/' },
 ];
 
 // Giscus 评论（https://giscus.app 配置生成）
