@@ -26,7 +26,6 @@ const allTags = [...new Set(posts.filter((p) => p.data.tags).flatMap((p) => p.da
 			</span>
 			<h1>Blog</h1>
 		</div>
-		<p class="header-desc">表达一些我的想法</p>
 		<div class="header-stats">
 			<span class="stat-item" id="postsTotal">
 				<strong>{posts.length}</strong> {posts.length === 1 ? 'post' : 'posts'}
@@ -271,12 +270,6 @@ const allTags = [...new Set(posts.filter((p) => p.data.tags).flatMap((p) => p.da
 		margin: 0;
 		font-size: 1.5rem;
 		font-weight: 700;
-	}
-
-	.header-desc {
-		color: var(--color-text-muted);
-		font-size: 0.85rem;
-		margin: 0;
 	}
 
 	.header-stats {

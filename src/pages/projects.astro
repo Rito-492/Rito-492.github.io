@@ -16,13 +16,7 @@ const allTechs = [...new Set(sortedProjects.flatMap((p) => p.data.tech))].sort()
 
 <Layout title="Projects - Rito-492" hideProfileOnMobile>
 	<section class="projects-header">
-		<div class="header-content">
-			<span class="float-icon">
-				<Icon name="rocket" size={48} strokeWidth={1.5} />
-			</span>
-			<h1>Projects</h1>
-			<p>这里展示了我的一些个人项目和作品</p>
-		</div>
+		<h1>Projects</h1>
 	</section>
 
 	<section class="projects-grid">
@@ -126,13 +120,6 @@ const allTechs = [...new Set(sortedProjects.flatMap((p) => p.data.tech))].sort()
 		padding: 2rem 0 3rem;
 	}
 
-	.header-content {
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		gap: 0.75rem;
-	}
-
 	.projects-header h1 {
 		margin-bottom: 0.5rem;
 		position: relative;
@@ -148,10 +135,6 @@ const allTechs = [...new Set(sortedProjects.flatMap((p) => p.data.tech))].sort()
 		height: 3px;
 		background: linear-gradient(90deg, transparent, var(--color-primary), transparent);
 		border-radius: 2px;
-	}
-
-	.projects-header p {
-		color: var(--color-text-muted);
 	}
 
 	.projects-grid {
