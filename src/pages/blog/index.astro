@@ -18,24 +18,7 @@ const allTags = [...new Set(posts.filter((p) => p.data.tags).flatMap((p) => p.da
 ---
 
 <Layout title="Blog - Rito-492" hideProfileOnMobile>
-	<!-- 标题行 -->
-	<header class="blog-header">
-		<div class="header-top">
-			<span class="float-icon">
-				<Icon name="notebook-pen" size={22} />
-			</span>
-			<h1>Blog</h1>
-		</div>
-		<div class="header-stats">
-			<span class="stat-item" id="postsTotal">
-				<strong>{posts.length}</strong> {posts.length === 1 ? 'post' : 'posts'}
-			</span>
-			<span class="stat-item result-info" id="resultInfo"></span>
-			<button type="button" class="stat-clear" data-clear hidden>
-				Clear
-			</button>
-		</div>
-	</header>
+	<h1 class="visually-hidden">Blog</h1>
 
 	<!-- 窄屏筛选：右栏在手机上不渲染，改由一行 chip 承担同样的筛选/排序 -->
 	<div class="mobile-filters">
@@ -64,6 +47,10 @@ const allTags = [...new Set(posts.filter((p) => p.data.tags).flatMap((p) => p.da
 			</div>
 		)}
 	</div>
+
+	<button type="button" class="filter-clear" data-clear hidden>
+		Clear
+	</button>
 
 	<div class="posts-list" id="postsList">
 		{sortedPosts.length === 0 ? (
@@ -254,43 +241,9 @@ const allTags = [...new Set(posts.filter((p) => p.data.tags).flatMap((p) => p.da
 </Layout>
 
 <style>
-	/* 列表页独有：页头 + 卡片内部细节（三栏外壳 / 卡片壳 / 侧栏 / 标签云在全局 CSS） */
-	.blog-header {
-		padding: 0.5rem 0 2rem;
-	}
-
-	.header-top {
-		display: flex;
-		align-items: center;
-		gap: 0.75rem;
-		margin-bottom: 0.5rem;
-	}
-
-	.blog-header h1 {
-		margin: 0;
-		font-size: 1.5rem;
-		font-weight: 700;
-	}
-
-	.header-stats {
-		display: flex;
-		gap: 1rem;
-		align-items: center;
-		margin-top: 0.75rem;
-	}
-
-	.stat-item {
-		font-size: 0.8rem;
-		color: var(--color-text-muted);
-	}
-
-	.stat-item strong {
-		color: var(--color-primary);
-		font-weight: 600;
-	}
-
-	/* 有标签筛选时的清除入口（放在统计行，避免 chip 行里落单换行） */
-	.stat-clear {
+	.filter-clear {
+		display: block;
+		margin: 0 0 0.75rem;
 		padding: 0;
 		border: none;
 		background: none;
@@ -302,7 +255,7 @@ const allTags = [...new Set(posts.filter((p) => p.data.tags).flatMap((p) => p.da
 		cursor: pointer;
 	}
 
-	.stat-clear[hidden] {
+	.filter-clear[hidden] {
 		display: none;
 	}
 
@@ -472,38 +425,29 @@ const allTags = [...new Set(posts.filter((p) => p.data.tags).flatMap((p) => p.da
 
 	function renderList() {
 		const postsList = document.getElementById('postsList');
-		const resultInfo = document.getElementById('resultInfo');
-		if (!postsList || !resultInfo) return;
+		if (!postsList) return;
 
 		const rows = Array.from(postsList.querySelectorAll<HTMLElement>('.post-card'));
-		let visible = 0;
-
-		rows.forEach((row) => {
+		const matchingRows = rows.filter((row) => {
 			const series = row.dataset.series ?? '';
 			const tags: string[] = JSON.parse(row.dataset.tags ?? '[]');
 			const seriesMatch = listState.series === 'all' || series === listState.series;
 			const tagsMatch = listState.tags.size === 0 || tags.some((t) => listState.tags.has(t));
 			const show = seriesMatch && tagsMatch;
 			row.style.display = show ? '' : 'none';
-			if (show) visible++;
+			return show;
 		});
-
-		resultInfo.textContent =
-			listState.tags.size > 0 || listState.series !== 'all'
-				? `${visible} ${visible === 1 ? 'post' : 'posts'} found`
-				: '';
 
 		// 筛选结果为空时的提示（"还没有文章"的空状态只由服务端分支负责）
 		const filterEmpty = document.getElementById('filterEmpty');
-		if (filterEmpty) filterEmpty.hidden = !(visible === 0 && postsList.children.length > 0 && (listState.tags.size > 0 || listState.series !== 'all'));
+		const filtering = listState.tags.size > 0 || listState.series !== 'all';
+		if (filterEmpty) filterEmpty.hidden = !filtering || rows.length === 0 || matchingRows.length > 0;
 
-		const sorted = rows
-			.filter((r) => r.style.display !== 'none')
-			.sort((a, b) => {
-				const diff = (a.dataset.date ?? '').localeCompare(b.dataset.date ?? '');
-				return listState.newest ? -diff : diff;
-			});
-		sorted.forEach((r) => postsList.appendChild(r));
+		matchingRows.sort((a, b) => {
+			const diff = (a.dataset.date ?? '').localeCompare(b.dataset.date ?? '');
+			return listState.newest ? -diff : diff;
+		});
+		matchingRows.forEach((row) => postsList.appendChild(row));
 	}
 
 	function syncControls() {
@@ -525,11 +469,6 @@ const allTags = [...new Set(posts.filter((p) => p.data.tags).flatMap((p) => p.da
 		document.querySelectorAll<HTMLElement>('[data-clear]').forEach((el) => {
 			el.hidden = listState.tags.size === 0;
 		});
-
-		// 有筛选时只显示"找到 N 篇"，避免"3 posts  1 post found"两个计数并列
-		const filtering = listState.tags.size > 0 || listState.series !== 'all';
-		const postsTotal = document.getElementById('postsTotal');
-		if (postsTotal) postsTotal.style.display = filtering ? 'none' : '';
 	}
 
 	// 文档级监听只绑一次；目标元素在回调里实时查询（View Transitions 安全）
@@ -556,9 +495,7 @@ const allTags = [...new Set(posts.filter((p) => p.data.tags).flatMap((p) => p.da
 	});
 
 	function initBlogList() {
-		const postsList = document.getElementById('postsList');
-		const resultInfo = document.getElementById('resultInfo');
-		if (!postsList || !resultInfo) return;
+		if (!document.getElementById('postsList')) return;
 
 		listState.series = 'all';
 		listState.tags.clear();
