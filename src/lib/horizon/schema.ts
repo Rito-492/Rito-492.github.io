@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { z } from 'astro/zod';
 
 const date = z.iso.date();
+const edition = z.enum(['am', 'pm']).optional();
 const language = z.enum(['zh', 'en']);
 const link = z
 	.httpUrl()
@@ -16,6 +17,7 @@ const item = z.object({
 	id: z.string().regex(/^[\w-]+$/),
 	anchor: z.string(),
 	profile: z.string().min(1),
+	section: z.string().min(1).optional(),
 	group: z.string().min(1),
 	title: z.string().min(1),
 	score: z.number().min(0).max(10).nullable(),
@@ -35,6 +37,7 @@ export const digestSchema = z
 	.object({
 		schema_version: z.literal(1),
 		date,
+		edition,
 		language,
 		total: z.number().int().nonnegative(),
 		selected: z.number().int().nonnegative(),
@@ -48,7 +51,7 @@ export type Language = Digest['language'];
 
 const indexSchema = z.object({
 	schema_version: z.literal(1),
-	entries: z.array(z.object({ date, language, path: z.string() })).min(1),
+	entries: z.array(z.object({ date, edition, language, path: z.string() })).min(1),
 });
 
 // 只读取索引指定的版次。CI 在缓存前使用同一套校验，不能混用两次检出的数据。
@@ -56,12 +59,12 @@ export function readArchive(root: string) {
 	const read = (path: string) => JSON.parse(readFileSync(join(root, path), 'utf8'));
 	const index = indexSchema.parse(read('index.json'));
 	const editions: Record<string, Digest> = {};
-	for (const { date, language, path } of index.entries) {
-		const key = date + '.' + language;
+	for (const { date, edition, language, path } of index.entries) {
+		const key = date + (edition ? '-' + edition : '') + '.' + language;
 		const expected = date.slice(0, 4) + '/' + date.slice(5, 7) + '/' + key + '.json';
 		if (path !== expected || key in editions) throw new Error('Invalid Horizon entry: ' + path);
 		const digest = digestSchema.parse(read(path));
-		if (digest.date !== date || digest.language !== language)
+		if (digest.date !== date || digest.edition !== edition || digest.language !== language)
 			throw new Error('Mismatched Horizon edition: ' + path);
 		editions[key] = digest;
 	}

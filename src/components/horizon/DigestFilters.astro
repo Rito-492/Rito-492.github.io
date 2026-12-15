@@ -4,10 +4,13 @@ import { sourceLabel } from '../../lib/horizon/archive';
 import type { Digest } from '../../lib/horizon/schema';
 
 interface Props {
-	items: Digest['items'];
+	digest: Digest;
 	mobile?: boolean;
 }
-const { items, mobile = false } = Astro.props;
+const {
+	digest: { items, total },
+	mobile = false,
+} = Astro.props;
 const sources = [...new Set(items.map((i) => i.source_type))];
 const scores = [8, 9].filter((min) => items.some((i) => (i.score ?? 0) >= min));
 const tags = new Map<string, number>();
@@ -24,12 +27,17 @@ const frequent = [...tags]
 		<div class="side-panel-title">
 			<Icon name="layers" />
 			Sources
+			{mobile && <small>{total} collected</small>}
 		</div>
 		<div class="row" role="group" aria-label="资讯来源">
 			{['', ...sources].map((source) => (
 				<button type="button" class="side-panel-item" data-horizon-source={source}>
 					{source ? sourceLabel(source) : 'All'}
-					{source && <span>{items.filter((i) => i.source_type === source).length}</span>}
+					<span>
+						{source
+							? items.filter((i) => i.source_type === source).length
+							: items.length}
+					</span>
 				</button>
 			))}
 		</div>
@@ -41,7 +49,6 @@ const frequent = [...tags]
 				Score
 			</div>
 			<div class="row" role="group" aria-label="评分下限">
-				{mobile && <small>Score</small>}
 				{[0, ...scores].map((score) => (
 					<button type="button" data-horizon-score={score}>
 						{score ? score + '+' : 'All'}
@@ -66,9 +73,7 @@ const frequent = [...tags]
 				</div>
 			)}
 			<details>
-				<summary>
-					{mobile ? 'Tags' : 'All tags'} ({tags.size})
-				</summary>
+				<summary>All tags ({tags.size})</summary>
 				<input type="search" aria-label="搜索标签" placeholder="Search tags" />
 				<div class="choices"></div>
 			</details>
@@ -90,18 +95,27 @@ const frequent = [...tags]
 		background: transparent;
 		border: 0;
 	}
-	button.side-panel-item {
+	.filters button.side-panel-item {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.5rem;
 		font-family: inherit;
 		background: none;
 		border-width: 0 0 0 2px;
 	}
 	.row span {
 		font-size: 0.75rem;
-		margin-left: 0.35rem;
+		font-variant-numeric: tabular-nums;
 	}
 	.row button {
 		width: 100%;
 		text-align: left;
+	}
+	.side-panel-section:first-child .row {
+		display: flex;
+		flex-direction: column;
+		gap: 0.4rem;
 	}
 	.score .row,
 	.mobile .row {
@@ -173,31 +187,63 @@ const frequent = [...tags]
 	}
 	@media (max-width: 1320px) {
 		.mobile:not([hidden]) {
-			display: flex;
-			gap: 0.5rem;
-			flex-wrap: wrap;
-			margin: 0.25rem 0 0.8rem;
-		}
-		.side-panel-title,
-		.row span {
-			display: none;
+			display: grid;
+			gap: 1rem;
+			margin: 0.4rem 0 1rem;
+			padding: 1rem;
+			border: 1px solid var(--color-border);
+			background: var(--color-card);
+			border-radius: var(--radius-lg);
 		}
 		.side-panel-section {
 			margin: 0;
+			min-width: 0;
 		}
-		.side-panel-section:first-child {
-			width: 100%;
+		.side-panel-title {
+			margin-bottom: 0.55rem;
+			font-size: 0.88rem;
+			padding: 0;
+		}
+		.side-panel-title small {
+			margin-left: auto;
+			font-weight: 400;
+			color: var(--color-text-muted);
+		}
+		.mobile .side-panel-section:first-child .row {
+			flex-direction: row;
+		}
+		.mobile .row button,
+		.mobile summary {
+			min-height: 2.2rem;
+			box-sizing: border-box;
+		}
+		.mobile summary {
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			gap: 0.35rem;
+		}
+		.mobile summary::-webkit-details-marker {
+			display: none;
+		}
+		.mobile summary::after {
+			content: '+';
+		}
+		.mobile details[open] summary::after {
+			content: '−';
+		}
+		.mobile .row span {
+			display: none;
 		}
 		.score .row,
 		details {
 			padding: 0;
 		}
-		.score .row {
-			align-items: center;
-			color: var(--color-text-muted);
+		.tags .side-panel-title {
+			display: none;
 		}
-		.tags:has(details[open]) {
-			flex: 1 0 100%;
+		.choices :global(button) {
+			padding: 0.6rem 0.25rem;
 		}
 	}
 </style>

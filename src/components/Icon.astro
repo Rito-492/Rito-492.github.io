@@ -1,6 +1,9 @@
 ---
 interface Props {
 	name:
+		| 'chevron-down'
+		| 'message-circle'
+		| 'list-filter'
 		| 'newspaper'
 		| 'notebook-pen'
 		| 'folder'
@@ -26,6 +29,9 @@ interface Props {
 }
 
 const ICONS = {
+	'chevron-down': '<path d="m6 9 6 6 6-6"/>',
+	'message-circle': '<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/>',
+	'list-filter': '<path d="M3 6h18M7 12h10M10 18h4"/>',
 	'arrow-up-right': '<path d="M7 17 17 7M7 7h10v10"/>',
 	'calendar-days':
 		'<path d="M8 2v4M16 2v4"/><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M3 10h18M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01M16 18h.01"/>',

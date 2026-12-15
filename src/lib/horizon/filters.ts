@@ -14,6 +14,36 @@ function initDigest() {
 			(btn) => btn.dataset.horizonTag!,
 		),
 	}));
+	const header = document.querySelector('body > header');
+	const layout = new ResizeObserver((entries) => {
+		for (const { target, contentRect } of entries) {
+			// 窄屏站名可能换行，筛选条始终贴在站点导航下方。
+			if (target === header) {
+				digest.style.setProperty(
+					'--digest-header',
+					header.getBoundingClientRect().height + 'px',
+				);
+				continue;
+			}
+			if (!contentRect.width) continue;
+			// 最多预览两个标签。放不下时把第二个也收进 +N，避免两个名字都被截断。
+			const more = target.querySelector<HTMLButtonElement>('[data-horizon-more]');
+			if (!more || more.getAttribute('aria-expanded') === 'true') continue;
+			const labels = target.querySelectorAll<HTMLButtonElement>('[data-horizon-tag]');
+			labels[1].hidden = false;
+			more.hidden = labels.length === 2;
+			const clipped = [labels[0], labels[1]].some(
+				(label) => label.scrollWidth > label.clientWidth,
+			);
+			labels[1].hidden = clipped;
+			const extra = labels.length - (clipped ? 1 : 2);
+			more.hidden = !extra;
+			more.textContent = '+' + extra;
+		}
+	});
+	if (header) layout.observe(header);
+	for (const row of all('.news-tags:has([data-horizon-more])')) layout.observe(row);
+	document.addEventListener('astro:before-swap', () => layout.disconnect(), { once: true });
 	const tags = new Set(cards.flatMap((card) => card.tags).sort((a, b) => a.localeCompare(b)));
 	const params = new URLSearchParams(location.search);
 	let source = params.get('source') ?? '';
@@ -23,6 +53,23 @@ function initDigest() {
 		score = 0;
 	const selected = new Set(params.getAll('tag').filter((t) => tags.has(t)));
 	const clear = digest.querySelector<HTMLButtonElement>('[data-horizon-clear]')!;
+	const toggle = digest.querySelector<HTMLButtonElement>('[data-filters-toggle]')!;
+	const panel = digest.querySelector<HTMLElement>('#digest-filters')!;
+	toggle.hidden = false;
+	function setFiltersOpen(open: boolean) {
+		toggle.setAttribute('aria-expanded', String(open));
+		panel.hidden = !open;
+		if (open && panel.getBoundingClientRect().top < toggle.getBoundingClientRect().bottom)
+			digest.scrollIntoView();
+		document.dispatchEvent(new Event('horizon:filter'));
+	}
+	toggle.addEventListener('click', () => setFiltersOpen(panel.hidden));
+	panel.addEventListener('keydown', (e) => {
+		if (e.key === 'Escape') {
+			setFiltersOpen(false);
+			toggle.focus();
+		}
+	});
 	const alternate = digest.querySelector<HTMLAnchorElement>('[data-other-ids]');
 	const updateLanguageLink = () => {
 		if (!alternate) return;
@@ -66,13 +113,19 @@ function initDigest() {
 	}
 
 	function render(updateURL = false) {
+		// 来源计数保留评分和标签条件，便于切换来源前预览结果。
+		const bySource = new Map<string, number>();
 		let count = 0;
 		for (const { el, tags } of cards) {
-			el.hidden =
-				(!!source && el.dataset.source !== source) ||
-				(score > 0 && Number(el.dataset.score ?? 0) < score) ||
-				(selected.size > 0 && !tags.some((t) => selected.has(t)));
+			const match =
+				(!score || Number(el.dataset.score ?? 0) >= score) &&
+				(!selected.size || tags.some((t) => selected.has(t)));
+			el.hidden = !match || (!!source && el.dataset.source !== source);
 			if (!el.hidden) count++;
+			if (!match) continue;
+			const key = el.dataset.source!;
+			bySource.set(key, (bySource.get(key) ?? 0) + 1);
+			bySource.set('', (bySource.get('') ?? 0) + 1);
 		}
 		for (const group of all('[data-digest-group]')) {
 			const n = group.querySelectorAll('.news-card:not([hidden])').length;
@@ -82,15 +135,25 @@ function initDigest() {
 			for (const link of all('#tocNav a, #mobileTocPanel a')) {
 				if (link.getAttribute('href') !== '#' + heading.id) continue;
 				link.closest('li')!.hidden = !n;
-				link.textContent = heading.dataset.title + ' · ' + n;
+				const total = link.querySelector('.toc-count');
+				if (total) total.textContent = String(n);
+				else link.textContent = heading.dataset.title + ' · ' + n;
 			}
 		}
 		for (const el of all('.mobile-toc, .toc-nav, .toc-sidebar > .side-panel-title'))
 			el.hidden = count === 0;
-		const filtering = !!source || score > 0 || selected.size > 0;
+		const activeCount = Number(!!source) + Number(score > 0) + selected.size;
+		const filtering = activeCount > 0;
+		toggle.querySelector('[data-filter-count]')!.textContent = filtering
+			? String(activeCount)
+			: '';
+		for (const button of all('[data-horizon-source]'))
+			button.querySelector('span')!.textContent = String(
+				bySource.get(button.dataset.horizonSource!) ?? 0,
+			);
 		clear.hidden = !filtering;
 		digest.querySelector('[data-results]')!.textContent = filtering
-			? count + ' of ' + cards.length + ' selected'
+			? count + ' of ' + cards.length
 			: count + ' selected';
 		digest.querySelector<HTMLElement>('[data-no-results]')!.hidden = count > 0;
 		digest
@@ -160,7 +223,10 @@ function initDigest() {
 			if (!selected.delete(d.horizonTag)) selected.add(d.horizonTag);
 		} else return;
 		render(true);
-		if (button.closest('.news-card')) digest.scrollIntoView();
+		if (button.closest('.news-card')) {
+			setFiltersOpen(false);
+			digest.scrollIntoView();
+		}
 	});
 }
 document.addEventListener('astro:page-load', initDigest);

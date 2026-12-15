@@ -1,0 +1,221 @@
+---
+import Icon from '../Icon.astro';
+import { editionPath, issueKey, issueLabel } from '../../lib/horizon/archive';
+import type { Digest } from '../../lib/horizon/schema';
+
+interface Props {
+	edition: Digest;
+	issues: string[];
+}
+const { edition, issues } = Astro.props;
+const current = issueKey(edition);
+const base = editionPath(edition.language);
+const months = [...new Set(issues.map((key) => key.slice(0, 7)))];
+const sameDay = issues.filter((key) => key.startsWith(edition.date));
+---
+
+<div class="picker" data-issues={issues.join(' ')} data-base={base}>
+	<a href={editionPath(edition.language, current)} aria-label="本期永久链接">
+		<time datetime={edition.date}>{issueLabel(current)}</time>
+	</a>
+	<details hidden>
+		<summary aria-label={'选择日报日期，当前为 ' + issueLabel(current)}>
+			<time datetime={edition.date}>{issueLabel(current)}</time>
+			<Icon name="chevron-down" size={15} />
+		</summary>
+		<div class="calendar">
+			<select aria-label="选择月份">
+				{months.map((month) => (
+					<option selected={month === edition.date.slice(0, 7)}>{month}</option>
+				))}
+			</select>
+			<div class="week" aria-hidden="true">
+				{['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'].map((day) => (
+					<span>{day}</span>
+				))}
+			</div>
+			<div class="days"></div>
+			<div class="editions">
+				{sameDay.map((key) => (
+					<a
+						href={editionPath(edition.language, key)}
+						aria-current={key === current ? 'page' : undefined}
+					>
+						{key === current ? (
+							<>
+								<Icon name="link" size={14} /> Permalink
+							</>
+						) : (
+							issueLabel(key)
+						)}
+					</a>
+				))}
+			</div>
+		</div>
+	</details>
+</div>
+
+<script>
+	document.addEventListener('astro:page-load', () => {
+		const picker = document.querySelector<HTMLElement>('[data-issues]');
+		if (!picker) return;
+		const details = picker.querySelector('details')!;
+		if (!details.hidden) return;
+		const fallback = picker.querySelector('a')!;
+		const current = fallback.querySelector('time')!.dateTime;
+		const select = picker.querySelector('select')!;
+		const days = picker.querySelector('.days')!;
+		// 每天默认进入该语言最新一期。同日的其他版次也可从日历下方直达。
+		const links = new Map<string, string>();
+		for (const key of picker.dataset.issues!.split(' ')) {
+			const date = key.slice(0, 10);
+			if (!links.has(date)) links.set(date, picker.dataset.base + key + '/');
+		}
+		links.set(current, fallback.href);
+		function showMonth() {
+			const month = select.value;
+			const first = new Date(month + '-01T00:00:00Z');
+			const offset = (first.getUTCDay() + 6) % 7;
+			first.setUTCMonth(first.getUTCMonth() + 1, 0);
+			days.replaceChildren();
+			for (let i = 1; i <= first.getUTCDate(); i++) {
+				const date = month + '-' + String(i).padStart(2, '0');
+				const href = links.get(date);
+				const day = document.createElement(href ? 'a' : 'span');
+				if (i === 1) day.style.gridColumnStart = String(offset + 1);
+				if (href) {
+					day.setAttribute('href', href);
+					day.setAttribute('aria-label', date);
+					if (date === current) day.setAttribute('aria-current', 'date');
+				}
+				day.textContent = String(i);
+				days.append(day);
+			}
+		}
+		select.addEventListener('change', showMonth);
+		details.addEventListener('toggle', () => {
+			if (details.open) {
+				select.value = current.slice(0, 7);
+				showMonth();
+			}
+		});
+		details.addEventListener('focusout', (e) => {
+			if (e.relatedTarget instanceof Node && !details.contains(e.relatedTarget))
+				details.open = false;
+		});
+		details.addEventListener('keydown', (e) => {
+			if (e.key !== 'Escape') return;
+			details.open = false;
+			details.querySelector('summary')!.focus();
+		});
+		fallback.hidden = true;
+		details.hidden = false;
+	});
+	document.addEventListener('click', (e) => {
+		const open = document.querySelector<HTMLDetailsElement>('[data-issues] details[open]');
+		if (open && !open.contains(e.target as Node)) open.open = false;
+	});
+</script>
+
+<style>
+	.picker {
+		position: relative;
+		z-index: 4;
+	}
+	a {
+		text-decoration: none;
+	}
+	summary,
+	.editions,
+	.editions a {
+		display: flex;
+		align-items: center;
+		gap: 0.35rem;
+	}
+	summary {
+		cursor: pointer;
+		list-style: none;
+		min-height: 2rem;
+	}
+	summary::-webkit-details-marker {
+		display: none;
+	}
+	summary:hover,
+	details[open] summary {
+		color: var(--color-primary);
+	}
+	details[open] summary :global(svg) {
+		transform: rotate(180deg);
+	}
+	.calendar {
+		position: absolute;
+		top: calc(100% + 0.4rem);
+		left: -2.35rem;
+		width: min(18rem, calc(100vw - 3.5rem));
+		box-sizing: border-box;
+		background: var(--color-card);
+		border: 1px solid var(--color-border);
+		border-radius: var(--radius-lg);
+		box-shadow: 0 8px 28px var(--color-shadow);
+		padding: 0.75rem;
+		font-size: 0.84rem;
+		text-align: center;
+		max-height: 60vh;
+		overflow: auto;
+	}
+	select {
+		color: inherit;
+		font: inherit;
+		background: var(--color-card);
+		padding: 0.3rem 0.6rem;
+		border: 1px solid var(--color-border);
+		border-radius: var(--radius-md);
+		cursor: pointer;
+	}
+	.week,
+	.days {
+		display: grid;
+		grid-template-columns: repeat(7, 1fr);
+		align-items: center;
+	}
+	.week,
+	.days :global(span) {
+		color: var(--color-text-muted);
+		font-weight: 400;
+	}
+	.week {
+		font-size: 0.73rem;
+		margin: 0.85rem 0 0.3rem;
+	}
+	.days :global(a),
+	.days :global(span) {
+		line-height: 2.1rem;
+		border-radius: var(--radius-md);
+	}
+	.days :global(span) {
+		opacity: 0.55;
+	}
+	.days :global(a),
+	.editions a {
+		color: var(--color-primary);
+	}
+	.days :global(a:hover),
+	.days :global([aria-current]) {
+		background: rgba(var(--color-primary-rgb), 0.12);
+	}
+	.days :global([aria-current]) {
+		box-shadow: inset 0 0 0 1px currentColor;
+	}
+	.editions {
+		margin-top: 0.5rem;
+		border-top: 1px solid var(--color-border);
+		padding-top: 0.55rem;
+		justify-content: space-around;
+		flex-wrap: wrap;
+		font-size: 0.78rem;
+		font-weight: 400;
+	}
+	.editions a:hover {
+		text-decoration: underline;
+	}
+</style>

@@ -1,6 +1,6 @@
 import rss from '@astrojs/rss';
 import { SITE } from '../../config';
-import { archive, editionPath } from './archive';
+import { archive, editionPath, issueKey, issueLabel } from './archive';
 import type { Language } from './schema';
 
 export async function digestFeed(lang: Language) {
@@ -11,8 +11,8 @@ export async function digestFeed(lang: Language) {
 		site: SITE.url + editionPath(lang),
 		customData: lang === 'zh' ? '<language>zh-CN</language>' : '<language>en</language>',
 		items: editions.map((d) => ({
-			title: 'Horizon · ' + d.date,
-			link: editionPath(lang, d.date),
+			title: 'Horizon · ' + issueLabel(issueKey(d)),
+			link: editionPath(lang, issueKey(d)),
 			pubDate: new Date(d.date + 'T00:00:00+08:00'),
 			description:
 				d.items.map((i) => i.title).join(' · ') ||

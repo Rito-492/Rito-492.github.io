@@ -4,9 +4,17 @@ import MobileToc from '../../components/MobileToc.astro';
 import TocSidebar from '../../components/TocSidebar.astro';
 import PostShare from '../../components/PostShare.astro';
 import Icon from '../../components/Icon.astro';
+import DatePicker from '../../components/horizon/DatePicker.astro';
 import NewsCard from '../../components/horizon/NewsCard.astro';
 import DigestFilters from '../../components/horizon/DigestFilters.astro';
-import { archive, pathsFor, groupsFor, editionPath } from '../../lib/horizon/archive';
+import {
+	archive,
+	pathsFor,
+	groupsFor,
+	editionPath,
+	issueKey,
+	issueLabel,
+} from '../../lib/horizon/archive';
 import type { Digest } from '../../lib/horizon/schema';
 
 export async function getStaticPaths() {
@@ -20,26 +28,27 @@ export async function getStaticPaths() {
 }
 interface Props {
 	edition?: Digest;
+	issues?: string[];
 	previous?: string;
 	next?: string;
 	other?: Digest;
 }
-const { edition, previous, next, other } = Astro.props;
+const { edition, issues = [], previous, next, other } = Astro.props;
 const lang = edition?.language ?? 'zh';
 const en = lang === 'en';
 const groups = edition ? groupsFor(edition) : [];
 const headings = groups.map((g) => ({
 	depth: 2,
 	id: g.id,
-	text: g.title + ' · ' + g.items.length,
+	text: g.title,
+	count: g.items.length,
 }));
-const canonical = editionPath(lang, edition?.date);
-const alternate = other && editionPath(other.language, other.date);
+const key = edition && issueKey(edition);
+const canonical = editionPath(lang, key);
+const alternate = other && editionPath(other.language, key);
 const rss = editionPath(lang) + 'rss.xml';
-const title = edition ? 'Horizon · ' + edition.date : 'Horizon';
-const description = en
-	? 'A daily selection of news, curated by Horizon.'
-	: '由 Horizon 每日精选，关注技术与世界。';
+const title = key ? 'Horizon · ' + issueLabel(key) : 'Horizon';
+const description = en ? 'Horizon Daily Digest' : 'Horizon 每日资讯';
 const directions = [
 	{ date: previous, label: 'Previous', aria: '上一期' },
 	{ date: next, label: 'Next', aria: '下一期' },
@@ -76,23 +85,18 @@ const directions = [
 				)}
 			</nav>
 		</div>
-		<p class="intro">{description}</p>
 		<div class="toolbar">
 			{edition && (
 				<nav class="dates" aria-label="按日期浏览">
 					{directions.map(({ date, aria }, i) => (
 						<>
-							{i === 1 && (
-								<a href={canonical} aria-label="本期永久链接">
-									<time datetime={edition.date}>{edition.date}</time>
-								</a>
-							)}
+							{i === 1 && <DatePicker edition={edition} issues={issues} />}
 							{date ? (
 								<a
 									class="arrow"
 									href={editionPath(lang, date)}
 									aria-label={aria}
-									title={date}
+									title={issueLabel(date)}
 								>
 									<Icon name="arrow-right" />
 								</a>
@@ -120,15 +124,38 @@ const directions = [
 			<>
 				<div class="stats">
 					<div aria-live="polite">
-						<span data-results>{edition.selected} selected</span> · {edition.total}{' '}
-						collected
-						<button type="button" data-horizon-clear hidden>
-							Clear filters
+						<span data-results>{edition.selected} selected</span>
+						<span class="collected"> · {edition.total} collected</span>
+						<button type="button" data-horizon-clear aria-label="清除筛选" hidden>
+							Clear<span class="clear-label"> filters</span>
 						</button>
 					</div>
-					{groups.length > 0 && <MobileToc tocHeadings={headings} compact />}
+					{groups.length > 0 && (
+						<div class="mobile-tools">
+							<button
+								type="button"
+								data-filters-toggle
+								hidden
+								aria-controls="digest-filters"
+								aria-expanded="false"
+							>
+								<Icon name="list-filter" /> Filters<span data-filter-count></span>
+							</button>
+							<MobileToc
+								tocHeadings={headings.map((h) => ({
+									...h,
+									text: h.text + ' · ' + h.count,
+								}))}
+								compact
+							/>
+						</div>
+					)}
 				</div>
-				{groups.length > 0 && <DigestFilters items={edition.items} mobile />}
+				{groups.length > 0 && (
+					<div id="digest-filters" hidden>
+						<DigestFilters digest={edition} mobile />
+					</div>
+				)}
 				<div data-selected></div>
 				<p class="empty-state" data-no-results hidden>
 					No matching stories.
@@ -162,7 +189,7 @@ const directions = [
 					{directions.map(({ date, label }) =>
 						date ? (
 							<a href={editionPath(lang, date)}>
-								{label} · {date}
+								{label} · {issueLabel(date)}
 							</a>
 						) : (
 							<span></span>
@@ -175,7 +202,7 @@ const directions = [
 	<Fragment slot="right">
 		{edition && groups.length > 0 && (
 			<TocSidebar tocHeadings={headings}>
-				<DigestFilters items={edition.items} />
+				<DigestFilters digest={edition} />
 			</TocSidebar>
 		)}
 	</Fragment>
@@ -238,13 +265,11 @@ const directions = [
 	[aria-disabled] {
 		opacity: 0.4;
 	}
-	.intro {
-		margin: 0.5rem 0 1.25rem;
-		color: var(--color-text-muted);
-		font-size: 0.95rem;
+	.toolbar {
+		margin-top: 1.25rem;
 	}
 	.dates {
-		gap: 0.8rem;
+		gap: 0.55rem;
 		font-weight: 600;
 	}
 	.arrow {
@@ -278,7 +303,8 @@ const directions = [
 		border: none;
 		cursor: pointer;
 	}
-	.stats button {
+	.stats [data-horizon-clear] {
+		margin-left: 0.65rem;
 		text-decoration: underline;
 		text-underline-offset: 3px;
 	}
@@ -293,7 +319,7 @@ const directions = [
 		gap: 0.6rem;
 		font-size: 1.2rem;
 		margin: 1.65rem 0 1rem;
-		scroll-margin-top: 8.5rem;
+		scroll-margin-top: calc(var(--digest-header, 4.5rem) + 4rem);
 	}
 	h2::before {
 		content: '';
@@ -317,34 +343,70 @@ const directions = [
 		font-size: 0.85rem;
 	}
 	[data-horizon] {
-		scroll-margin-top: 5rem;
+		scroll-margin-top: calc(var(--digest-header, 4.5rem) + 0.5rem);
+	}
+	.mobile-tools,
+	#digest-filters {
+		display: none;
 	}
 	@media (max-width: 1320px) {
+		#digest-filters:not([hidden]) {
+			display: block;
+		}
+		.mobile-tools,
+		[data-filters-toggle]:not([hidden]) {
+			display: flex;
+			align-items: center;
+			gap: 0.4rem;
+		}
+		.mobile-tools {
+			margin-left: auto;
+		}
+		[data-filters-toggle]:not([hidden]) {
+			min-height: 2.35rem;
+			padding: 0 0.25rem;
+			border-radius: var(--radius-md);
+		}
+		[data-filters-toggle][aria-expanded='true'] {
+			background: rgba(var(--color-primary-rgb), 0.09);
+		}
+		.stats :global(.mobile-toc-btn) {
+			min-height: 2.35rem;
+		}
+		[data-filter-count]:empty {
+			display: none;
+		}
+		[data-filter-count] {
+			font-weight: 700;
+		}
+
 		.stats {
 			display: flex;
 			align-items: center;
 			justify-content: space-between;
 			flex-wrap: wrap;
 			position: sticky;
-			top: 4.25rem;
+			top: var(--digest-header, 4.5rem);
 			background: var(--color-bg);
 			z-index: 3;
 			margin-top: 0.35rem;
-			padding: 0.4rem 0;
-		}
-	}
-	@media (max-width: 768px) {
-		.stats {
-			top: 4.5rem;
+			padding: 0.15rem 0;
 		}
 	}
 	@media (max-width: 600px) {
+		.stats:has(.mobile-tools) .collected,
+		.clear-label {
+			display: none;
+		}
+		.stats [data-horizon-clear] {
+			padding: 0.5rem 0.1rem;
+		}
 		h1 {
 			font-size: 1.4rem;
 		}
 		.dates {
-			gap: 0.5rem;
-			font-size: 0.9rem;
+			gap: 0.35rem;
+			font-size: 0.86rem;
 		}
 		.tools {
 			gap: 0.75rem;
@@ -353,11 +415,30 @@ const directions = [
 		.tools a {
 			gap: 0.25rem;
 		}
-		.intro {
-			margin: 0.4rem 0 0.75rem;
+		.toolbar {
+			margin-top: 0.75rem;
 		}
 		h2 {
 			margin: 0.85rem 0 0.6rem;
+		}
+	}
+	@media (max-width: 380px) {
+		.tools a :global(svg) {
+			display: none;
+		}
+	}
+	@media (max-width: 370px) {
+		.stats {
+			font-size: 0.73rem;
+		}
+		.mobile-tools {
+			gap: 0;
+		}
+		.stats [data-horizon-clear] {
+			margin-left: 0.25rem;
+		}
+		.tools {
+			gap: 0.55rem;
 		}
 	}
 </style>

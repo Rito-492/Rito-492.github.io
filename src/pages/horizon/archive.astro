@@ -2,7 +2,7 @@
 import Layout from '../../layouts/Layout.astro';
 import TocSidebar from '../../components/TocSidebar.astro';
 import Icon from '../../components/Icon.astro';
-import { archive, groupsFor, editionPath } from '../../lib/horizon/archive';
+import { archive, groupsFor, editionPath, issueKey } from '../../lib/horizon/archive';
 import type { Digest, Language } from '../../lib/horizon/schema';
 
 const months = new Map<string, Map<string, Partial<Record<Language, Digest>>>>();
@@ -10,8 +10,9 @@ for (const digest of await archive()) {
 	const month = digest.date.slice(0, 7);
 	if (!months.has(month)) months.set(month, new Map());
 	const days = months.get(month)!;
-	if (!days.has(digest.date)) days.set(digest.date, {});
-	days.get(digest.date)![digest.language] = digest;
+	const key = issueKey(digest);
+	if (!days.has(key)) days.set(key, {});
+	days.get(key)![digest.language] = digest;
 }
 const headings = [...months.keys()].map((month) => ({
 	depth: 2,
@@ -44,16 +45,17 @@ const headings = [...months.keys()].map((month) => ({
 	{[...months].map(([month, days]) => (
 		<section data-digest-group>
 			<h2 id={'month-' + month}>{month}</h2>
-			{[...days].map(([date, versions]) => {
+			{[...days].map(([key, versions]) => {
 				const digest = versions.zh ?? versions.en!;
+				const { date, edition } = digest;
 				const summary = groupsFor(digest)
 					.map((g) => g.title + ' ' + g.items.length)
 					.join(' · ');
 				return (
 					<div class="day">
-						<a class="day-link" href={editionPath(digest.language, date)}>
+						<a class="day-link" href={editionPath(digest.language, key)}>
 							<time datetime={date}>
-								{date.slice(5)}{' '}
+								{date.slice(5)} {edition?.toUpperCase()}{' '}
 								<span>
 									{new Date(date + 'T00:00:00Z').toLocaleDateString('en-US', {
 										weekday: 'short',
@@ -68,9 +70,13 @@ const headings = [...months.keys()].map((month) => ({
 							versions[lang] ? (
 								<a
 									class="language"
-									href={editionPath(lang, date)}
+									href={editionPath(lang, key)}
 									hreflang={lang}
-									aria-label={date + (lang === 'zh' ? ' 中文版' : ' 英文版')}
+									aria-label={
+										date +
+										(edition?.toUpperCase() ?? '') +
+										(lang === 'zh' ? ' 中文版' : ' 英文版')
+									}
 								>
 									{lang.toUpperCase()}
 								</a>

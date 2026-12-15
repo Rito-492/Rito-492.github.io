@@ -3,7 +3,7 @@ interface Props {
 	series?: string;
 	postTitle?: string;
 	tags?: string[];
-	tocHeadings?: Array<{ depth: number; text: string; id: string }>;
+	tocHeadings?: Array<{ depth: number; text: string; id: string; count?: number }>;
 }
 
 const { series = '', postTitle = '', tags = [], tocHeadings = [] } = Astro.props;
@@ -79,7 +79,12 @@ const { series = '', postTitle = '', tags = [], tocHeadings = [] } = Astro.props
 				.filter((h) => h.depth >= 2 && h.depth <= 3)
 				.map((heading) => (
 					<li class={`toc-item depth-${heading.depth}`}>
-						<a href={`#${heading.id}`}>{heading.text}</a>
+						<a href={`#${heading.id}`}>
+							{heading.text}
+							{heading.count !== undefined && (
+								<span class="toc-count">{heading.count}</span>
+							)}
+						</a>
 					</li>
 				))}
 		</ul>
@@ -130,6 +135,15 @@ const { series = '', postTitle = '', tags = [], tocHeadings = [] } = Astro.props
 		border-left: 2px solid transparent;
 	}
 
+	.toc-sidebar .toc-item a:has(.toc-count) {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.5rem;
+	}
+	.toc-count {
+		font-size: 0.75rem;
+	}
 	.toc-item a:hover {
 		color: var(--color-text);
 		border-left-color: var(--color-primary);
