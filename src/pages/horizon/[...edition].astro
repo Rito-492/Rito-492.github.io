@@ -1,0 +1,363 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import MobileToc from '../../components/MobileToc.astro';
+import TocSidebar from '../../components/TocSidebar.astro';
+import PostShare from '../../components/PostShare.astro';
+import Icon from '../../components/Icon.astro';
+import NewsCard from '../../components/horizon/NewsCard.astro';
+import DigestFilters from '../../components/horizon/DigestFilters.astro';
+import { archive, pathsFor, groupsFor, editionPath } from '../../lib/horizon/archive';
+import type { Digest } from '../../lib/horizon/schema';
+
+export async function getStaticPaths() {
+	const editions = await archive();
+	const zh = pathsFor(editions, 'zh');
+	const en = pathsFor(editions, 'en');
+	if (!zh.length) {
+		return [{ params: { edition: undefined }, props: en[0]?.props ?? {} }, ...en];
+	}
+	return [...zh, ...en];
+}
+interface Props {
+	edition?: Digest;
+	previous?: string;
+	next?: string;
+	other?: Digest;
+}
+const { edition, previous, next, other } = Astro.props;
+const lang = edition?.language ?? 'zh';
+const en = lang === 'en';
+const groups = edition ? groupsFor(edition) : [];
+const headings = groups.map((g) => ({
+	depth: 2,
+	id: g.id,
+	text: g.title + ' · ' + g.items.length,
+}));
+const canonical = editionPath(lang, edition?.date);
+const alternate = other && editionPath(other.language, other.date);
+const rss = editionPath(lang) + 'rss.xml';
+const title = edition ? 'Horizon · ' + edition.date : 'Horizon';
+const description = en
+	? 'A daily selection of news, curated by Horizon.'
+	: '由 Horizon 每日精选，关注技术与世界。';
+const directions = [
+	{ date: previous, label: 'Previous', aria: '上一期' },
+	{ date: next, label: 'Next', aria: '下一期' },
+];
+---
+
+<Layout
+	title={title + ' - Rito-492'}
+	description={description}
+	hideProfileOnMobile
+	editionMeta={{ language: lang, canonical, alternate, rss }}
+>
+	<div data-horizon>
+		<div class="title-row">
+			<h1>
+				<Icon name="newspaper" size={24} />
+				Horizon
+			</h1>
+			<nav class="languages" aria-label="日报语言">
+				{['zh', 'en'].map((l) =>
+					l === lang ? (
+						<span aria-current="page">{l.toUpperCase()}</span>
+					) : alternate ? (
+						<a
+							href={alternate}
+							hreflang={l}
+							data-other-ids={other?.items.map((i) => i.id).join(' ')}
+						>
+							{l.toUpperCase()}
+						</a>
+					) : (
+						<span aria-disabled="true">{l.toUpperCase()}</span>
+					),
+				)}
+			</nav>
+		</div>
+		<p class="intro">{description}</p>
+		<div class="toolbar">
+			{edition && (
+				<nav class="dates" aria-label="按日期浏览">
+					{directions.map(({ date, aria }, i) => (
+						<>
+							{i === 1 && (
+								<a href={canonical} aria-label="本期永久链接">
+									<time datetime={edition.date}>{edition.date}</time>
+								</a>
+							)}
+							{date ? (
+								<a
+									class="arrow"
+									href={editionPath(lang, date)}
+									aria-label={aria}
+									title={date}
+								>
+									<Icon name="arrow-right" />
+								</a>
+							) : (
+								<span class="arrow" aria-disabled="true" aria-label={aria}>
+									<Icon name="arrow-right" />
+								</span>
+							)}
+						</>
+					))}
+				</nav>
+			)}
+			<nav class="tools" aria-label="栏目工具">
+				<a href="/horizon/archive/">
+					<Icon name="calendar-days" />
+					Archive
+				</a>
+				<a href={rss} data-astro-reload>
+					<Icon name="rss" />
+					RSS
+				</a>
+			</nav>
+		</div>
+		{edition && (
+			<>
+				<div class="stats">
+					<div aria-live="polite">
+						<span data-results>{edition.selected} selected</span> · {edition.total}{' '}
+						collected
+						<button type="button" data-horizon-clear hidden>
+							Clear filters
+						</button>
+					</div>
+					{groups.length > 0 && <MobileToc tocHeadings={headings} compact />}
+				</div>
+				{groups.length > 0 && <DigestFilters items={edition.items} mobile />}
+				<div data-selected></div>
+				<p class="empty-state" data-no-results hidden>
+					No matching stories.
+				</p>
+				{groups.map((group) => (
+					<section data-digest-group>
+						<h2 id={group.id} data-title={group.title}>
+							{group.title} <span>{group.items.length}</span>
+						</h2>
+						<div class="posts-list">
+							{group.items.map((item) => (
+								<NewsCard item={item} canonical={canonical} />
+							))}
+						</div>
+					</section>
+				))}
+			</>
+		)}
+		{!groups.length && (
+			<p class="empty-state">{edition ? 'No stories selected.' : 'No digests yet.'}</p>
+		)}
+		{edition && (
+			<>
+				<p class="note">
+					{en
+						? 'Horizon collects these stories and uses AI to summarize them. Please check the original sources.'
+						: '本页资讯由 Horizon 自动采集并通过 AI 整理，内容仅供参考，请以原始来源为准。'}
+				</p>
+				<PostShare title={title} />
+				<nav class="pager" aria-label="浏览其他日报">
+					{directions.map(({ date, label }) =>
+						date ? (
+							<a href={editionPath(lang, date)}>
+								{label} · {date}
+							</a>
+						) : (
+							<span></span>
+						),
+					)}
+				</nav>
+			</>
+		)}
+	</div>
+	<Fragment slot="right">
+		{edition && groups.length > 0 && (
+			<TocSidebar tocHeadings={headings}>
+				<DigestFilters items={edition.items} />
+			</TocSidebar>
+		)}
+	</Fragment>
+</Layout>
+
+<script>
+	import '../../lib/horizon/filters';
+</script>
+
+<style>
+	.title-row,
+	h1,
+	.languages,
+	.toolbar,
+	.dates,
+	.tools,
+	.tools a,
+	.arrow,
+	.pager {
+		display: flex;
+		align-items: center;
+	}
+	.title-row,
+	.toolbar,
+	.pager {
+		justify-content: space-between;
+		gap: 0.65rem;
+		flex-wrap: wrap;
+	}
+	h1 {
+		font-size: 1.6rem;
+		gap: 0.65rem;
+		margin: 0;
+	}
+	h1 :global(svg),
+	.tools,
+	.pager {
+		color: var(--color-primary);
+	}
+	a {
+		text-decoration: none;
+	}
+	.languages {
+		font-size: 0.8rem;
+		color: var(--color-text-muted);
+		border: 1px solid var(--color-border);
+		border-radius: var(--radius-md);
+		padding: 3px;
+		background: var(--color-card);
+	}
+	.languages > * {
+		padding: 0.25rem 0.6rem;
+		border-radius: 5px;
+	}
+	[aria-current] {
+		color: var(--color-primary);
+		background: rgba(var(--color-primary-rgb), 0.1);
+		font-weight: 700;
+	}
+	[aria-disabled] {
+		opacity: 0.4;
+	}
+	.intro {
+		margin: 0.5rem 0 1.25rem;
+		color: var(--color-text-muted);
+		font-size: 0.95rem;
+	}
+	.dates {
+		gap: 0.8rem;
+		font-weight: 600;
+	}
+	.arrow {
+		border: 1px solid var(--color-border);
+		background: var(--color-card);
+		width: 1.85rem;
+		height: 1.85rem;
+		justify-content: center;
+		border-radius: var(--radius-md);
+	}
+	.arrow:first-child {
+		transform: rotate(180deg);
+	}
+	.tools {
+		gap: 1.2rem;
+		font-size: 0.88rem;
+	}
+	.tools a {
+		gap: 0.4rem;
+	}
+	.stats {
+		margin-top: 0.85rem;
+		font-size: 0.8rem;
+		color: var(--color-text-muted);
+	}
+	.stats button,
+	[data-selected] :global(button) {
+		color: var(--color-primary);
+		font: inherit;
+		background: none;
+		border: none;
+		cursor: pointer;
+	}
+	.stats button {
+		text-decoration: underline;
+		text-underline-offset: 3px;
+	}
+	[data-selected] :global(button) {
+		font-size: 0.78rem;
+		padding: 0.3rem 0.5rem 0.3rem 0;
+		overflow-wrap: anywhere;
+	}
+	h2 {
+		display: flex;
+		align-items: center;
+		gap: 0.6rem;
+		font-size: 1.2rem;
+		margin: 1.65rem 0 1rem;
+		scroll-margin-top: 8.5rem;
+	}
+	h2::before {
+		content: '';
+		width: 3px;
+		height: 1.05em;
+		background: var(--color-primary);
+		border-radius: 2px;
+	}
+	h2 span {
+		font-weight: 400;
+		font-size: 0.85rem;
+		color: var(--color-text-muted);
+	}
+	.note {
+		margin: 2rem 0 1rem;
+		font-size: 0.82rem;
+		color: var(--color-text-muted);
+		line-height: 1.7;
+	}
+	.pager {
+		font-size: 0.85rem;
+	}
+	[data-horizon] {
+		scroll-margin-top: 5rem;
+	}
+	@media (max-width: 1320px) {
+		.stats {
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			flex-wrap: wrap;
+			position: sticky;
+			top: 4.25rem;
+			background: var(--color-bg);
+			z-index: 3;
+			margin-top: 0.35rem;
+			padding: 0.4rem 0;
+		}
+	}
+	@media (max-width: 768px) {
+		.stats {
+			top: 4.5rem;
+		}
+	}
+	@media (max-width: 600px) {
+		h1 {
+			font-size: 1.4rem;
+		}
+		.dates {
+			gap: 0.5rem;
+			font-size: 0.9rem;
+		}
+		.tools {
+			gap: 0.75rem;
+			font-size: 0.8rem;
+		}
+		.tools a {
+			gap: 0.25rem;
+		}
+		.intro {
+			margin: 0.4rem 0 0.75rem;
+		}
+		h2 {
+			margin: 0.85rem 0 0.6rem;
+		}
+	}
+</style>

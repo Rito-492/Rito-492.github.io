@@ -1,6 +1,8 @@
 import { z, defineCollection } from 'astro:content';
 import { glob } from 'astro/loaders';
 import { parseDate } from './lib/date';
+import { digestSchema, readArchive } from './lib/horizon/schema';
+import { existsSync } from 'node:fs';
 
 // 可选字段容错：Obsidian 里“清空值但保留键”（如 `modDate:`）时 YAML 解析为 null，
 // 统一视为未填，避免 schema 校验失败导致构建中断
@@ -41,4 +43,13 @@ const projectsCollection = defineCollection({
 export const collections = {
 	blog: blogCollection,
 	projects: projectsCollection,
+	horizon: defineCollection({
+		loader: async () => {
+			const root = 'src/content/horizon';
+			// 允许没有本地归档的站点开发，部署时必须使用通过校验的快照。
+			if (!process.env.CI && !existsSync(root)) return {};
+			return readArchive(root);
+		},
+		schema: digestSchema,
+	}),
 };

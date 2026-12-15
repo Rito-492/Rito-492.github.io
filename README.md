@@ -25,6 +25,28 @@ git -C ~/workspace/40_garden pull
 
 ---
 
+## Horizon 每日资讯
+
+`/horizon/` 和 `/horizon/en/` 展示各语言最新一期，永久链接带北京时间日期。历史记录见 `/horizon/archive/`。中英文订阅分别为 `/horizon/rss.xml` 和 `/horizon/en/rss.xml`，每份保留最近 30 期。个人文章仍使用 `/rss.xml`。
+
+本地首次预览时，在站点根目录检出公开归档。
+
+```bash
+git clone --depth 1 --branch digest-history --sparse https://github.com/Rito-492/Horizon.git _horizon
+git -C _horizon sparse-checkout set digests
+```
+
+每次更新后重新启动开发服务器或构建。
+
+```bash
+git -C _horizon pull --ff-only
+mkdir -p src/content/horizon
+cp -R _horizon/digests/. src/content/horizon/
+npm run build
+```
+
+本地缺少整个归档目录时显示空页。加载器只读取 `index.json` 列出的文件，检查版本、路径、语言、日期、链接和条目数量。归档目录与临时检出都由 Git 忽略。
+
 ## 项目结构
 
 ```
@@ -36,6 +58,7 @@ src/
 │   └── remark-obsidian-images.js  # Obsidian 插图写法兼容插件
 ├── content/
 │   ├── blog/               # 软链接 → 私有 vault 的 20_blog/（不入库）
+│   ├── horizon/            # 公开日报 JSON 快照（不入库）
 │   ├── projects/           # 项目作品（Markdown，随本站维护）
 │   └── README.md           # 内容字段说明（Frontmatter 权威文档）
 ├── layouts/
@@ -45,6 +68,7 @@ src/
 │   ├── about.astro         # 关于
 │   ├── projects.astro      # 项目列表
 │   ├── 404.astro           # 404
+│   ├── horizon/            # 双语日报、历史归档与独立 RSS
 │   ├── rss.xml.ts          # RSS 全文输出
 │   └── blog/
 │       ├── index.astro     # 博客列表（时间线 + 系列/标签筛选 + 排序）
@@ -172,7 +196,7 @@ import Layout from '../layouts/Layout.astro';
 推送 `main` → GitHub Actions 构建 → GitHub Pages。
 
 构建时从私有 vault 仓库拉取 `20_blog/`（sparse-checkout），需要 `BLOG_REPO_TOKEN`。
-另有每 2 小时定时重建，用于把 vault 的新文章带上线。CI 用 Node 24（`deploy.yml` 的 `setup-node`），与本地推荐版本一致。
+同时从公开的 Horizon 仓库检出 `digest-history` 分支的 `digests/`，归档不可用时恢复上次通过校验的缓存。没有有效缓存则停止部署，保留线上版本。每 2 小时定时重建，同步文章和日报。CI 用 Node 24（`deploy.yml` 的 `setup-node`），与本地推荐版本一致。
 
 ---
 

@@ -2,7 +2,14 @@
 import { ClientRouter } from 'astro:transitions';
 import { SITE } from '../config';
 
+export interface EditionMeta {
+	language: 'zh' | 'en';
+	canonical: string;
+	alternate?: string;
+	rss: string;
+}
 interface Props {
+	editionMeta?: EditionMeta;
 	title: string;
 	description?: string;
 	image?: string;
@@ -13,12 +20,14 @@ interface Props {
 
 const {
 	title,
+	editionMeta,
 	description = SITE.description,
 	image = '/og-image.png',
 	type = 'website',
 	jsonLd,
 	licenseUrl,
 } = Astro.props;
+const canonical = SITE.url + (editionMeta?.canonical ?? Astro.url.pathname);
 const ogImage = image.startsWith('http') ? image : `${SITE.url}${image}`;
 ---
 
@@ -56,16 +65,16 @@ const ogImage = image.startsWith('http') ? image : `${SITE.url}${image}`;
 <!-- Basic Meta Tags -->
 <meta name="description" content={description} />
 <meta name="author" content={SITE.author} />
-<link rel="canonical" href={SITE.url + Astro.url.pathname} />
+<link rel="canonical" href={canonical} />
 {licenseUrl && <link rel="license" href={licenseUrl} />}
 
 <!-- Open Graph / Facebook -->
 <meta property="og:type" content={type} />
-<meta property="og:url" content={SITE.url + Astro.url.pathname} />
+<meta property="og:url" content={canonical} />
 <meta property="og:title" content={title} />
 <meta property="og:description" content={description} />
 <meta property="og:image" content={ogImage} />
-<meta property="og:locale" content="zh_CN" />
+<meta property="og:locale" content={editionMeta?.language === 'en' ? 'en_US' : 'zh_CN'} />
 
 <!-- Twitter Card -->
 <meta name="twitter:card" content="summary_large_image" />
@@ -74,6 +83,19 @@ const ogImage = image.startsWith('http') ? image : `${SITE.url}${image}`;
 <meta name="twitter:image" content={ogImage} />
 
 <!-- RSS -->
+{editionMeta && (
+	<link rel="alternate" type="application/rss+xml" title="Horizon" href={editionMeta.rss} />
+)}
+{editionMeta?.alternate && (
+	<>
+		<link rel="alternate" hreflang={editionMeta.language} href={canonical} />
+		<link
+			rel="alternate"
+			hreflang={editionMeta.language === 'en' ? 'zh' : 'en'}
+			href={SITE.url + editionMeta.alternate}
+		/>
+	</>
+)}
 <link rel="alternate" type="application/rss+xml" title={SITE.title} href="/rss.xml" />
 
 <title>{title}</title>

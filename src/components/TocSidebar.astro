@@ -84,9 +84,13 @@ const { series = '', postTitle = '', tags = [], tocHeadings = [] } = Astro.props
 				))}
 		</ul>
 	</nav>
+	<slot />
 </aside>
 
 <style>
+	.toc-sidebar > .side-panel-title[hidden] {
+		display: none;
+	}
 	/* 侧栏骨架（.side-panel / .side-panel-title / .tag-pill）在 sidebar.css；这里只管目录专属部分 */
 	.toc-series {
 		display: flex;

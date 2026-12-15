@@ -42,8 +42,43 @@ jobs:
             - name: Install dependencies
               run: npm ci
 
+            - name: Checkout Horizon archive
+              id: horizon
+              continue-on-error: true
+              uses: actions/checkout@v7
+              with:
+                  repository: Rito-492/Horizon
+                  ref: digest-history
+                  path: _horizon
+                  sparse-checkout: digests
+                  persist-credentials: false
+
+            - name: Validate Horizon snapshot
+              if: steps.horizon.outcome == 'success'
+              id: validate
+              continue-on-error: true
+              run: |
+                  node --input-type=module -e "import { readArchive } from './src/lib/horizon/schema.ts'; readArchive('_horizon/digests')"
+                  mv _horizon/digests src/content/horizon
+
+            - name: Restore last valid Horizon snapshot
+              if: steps.validate.outcome != 'success'
+              uses: actions/cache/restore@v5
+              with:
+                  path: src/content/horizon
+                  key: horizon-v1-fallback
+                  restore-keys: horizon-v1-
+                  fail-on-cache-miss: true
+
             - name: Build
               run: npm run build
+
+            - name: Cache validated Horizon snapshot
+              if: steps.validate.outcome == 'success'
+              uses: actions/cache/save@v5
+              with:
+                  path: src/content/horizon
+                  key: horizon-v1-${{ steps.horizon.outputs.commit }}
 
             - name: Upload artifact
               uses: actions/upload-pages-artifact@v5

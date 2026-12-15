@@ -33,3 +33,7 @@ logs/
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# Horizon 公开日报（构建时检出）
+_horizon/
+src/content/horizon

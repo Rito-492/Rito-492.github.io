@@ -1,7 +1,7 @@
 ---
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
-import SeoHead from '../components/SeoHead.astro';
+import SeoHead, { type EditionMeta } from '../components/SeoHead.astro';
 import ProfileCard from '../components/ProfileCard.astro';
 import MobileToc from '../components/MobileToc.astro';
 import ContentShell from '../components/ContentShell.astro';
@@ -14,6 +14,7 @@ import '../styles/layouts.css';
 
 export interface Props {
 	title: string;
+	editionMeta?: EditionMeta;
 	description?: string;
 	image?: string;
 	type?: 'website' | 'article';
@@ -26,6 +27,7 @@ export interface Props {
 
 const {
 	title,
+	editionMeta,
 	description = SITE.description,
 	image = '/og-image.png',
 	type = 'website',
@@ -40,10 +42,11 @@ const is404Page = Astro.url.pathname.replace(/\/$/, '').endsWith('/404');
 ---
 
 <!doctype html>
-<html lang="zh-CN">
+<html lang={editionMeta?.language === 'en' ? 'en' : 'zh-CN'}>
 	<head>
 		<SeoHead
 			title={title}
+			editionMeta={editionMeta}
 			description={description}
 			image={image}
 			type={type}
@@ -87,25 +90,26 @@ const is404Page = Astro.url.pathname.replace(/\/$/, '').endsWith('/404');
 
 			// 滚动进度条 & 返回顶部
 			let ticking = false;
-			window.addEventListener(
-				'scroll',
-				() => {
-					const scrollProgress = document.getElementById('scrollProgress');
-					const backToTopBtn = document.getElementById('backToTop');
-					if (!scrollProgress || !backToTopBtn || ticking) return;
-					ticking = true;
-					requestAnimationFrame(() => {
-						const scrollTop = window.scrollY;
-						const docHeight =
-							document.documentElement.scrollHeight -
-							document.documentElement.clientHeight;
-						scrollProgress.style.width = (scrollTop / docHeight) * 100 + '%';
-						backToTopBtn.classList.toggle('visible', scrollTop > 300);
-						ticking = false;
-					});
-				},
-				{ passive: true },
-			);
+			const syncProgress = () => {
+				if (ticking) return;
+				ticking = true;
+				requestAnimationFrame(() => {
+					ticking = false;
+					const bar = document.getElementById('scrollProgress');
+					const backToTop = document.getElementById('backToTop');
+					if (!bar || !backToTop) return;
+					const page = document.documentElement;
+					const height = page.scrollHeight - page.clientHeight;
+					bar.style.width = (height > 0 ? (window.scrollY / height) * 100 : 0) + '%';
+					backToTop.classList.toggle('visible', window.scrollY > 300);
+				});
+			};
+			window.addEventListener('scroll', syncProgress, { passive: true });
+			// 展开分析、筛选资讯也会改变页面高度。
+			document.addEventListener('horizon:filter', syncProgress);
+			document.addEventListener('toggle', (event) => {
+				if (event.target instanceof Element && event.target.closest('[data-horizon]')) syncProgress();
+			}, true);
 
 			// 返回顶部（事件委托）
 			document.addEventListener('click', (e) => {
@@ -154,7 +158,7 @@ const is404Page = Astro.url.pathname.replace(/\/$/, '').endsWith('/404');
 				if (!tocNav) return;
 				const headings = Array.from(
 					document.querySelectorAll<HTMLElement>(
-						'.post-content h2[id], .post-content h3[id], .about-content h2[id], .about-content h3[id]',
+						'.post-content h2[id], .post-content h3[id], .about-content h2[id], .about-content h3[id], [data-digest-group]:not([hidden]) > h2[id]',
 					),
 				);
 				if (headings.length === 0) return;
@@ -213,10 +217,12 @@ const is404Page = Astro.url.pathname.replace(/\/$/, '').endsWith('/404');
 				},
 				{ passive: true },
 			);
-			document.addEventListener('astro:page-load', () => {
+			const resetToc = () => {
 				tocClickLocked = false;
 				syncTocHighlight();
-			});
+			};
+			document.addEventListener('astro:page-load', resetToc);
+			document.addEventListener('horizon:filter', resetToc);
 
 			// 右栏溢出检测：竖向溢出时底部渐隐（悬停显示滚动条）
 			const markOverflowingPanels = () => {
@@ -243,6 +249,7 @@ const is404Page = Astro.url.pathname.replace(/\/$/, '').endsWith('/404');
 					});
 			};
 
+			document.addEventListener('horizon:filter', markOverflowingPanels);
 			document.addEventListener('astro:page-load', () => {
 				markOverflowingPanels();
 				markTruncatedItems();

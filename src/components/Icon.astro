@@ -10,6 +10,11 @@ interface Props {
 		| 'copyright'
 		| 'github'
 		| 'arrow-right'
+		| 'arrow-up-right'
+		| 'calendar-days'
+		| 'layers'
+		| 'tag'
+		| 'star'
 		| 'arrow-up-down'
 		| 'eye'
 		| 'code'
@@ -21,6 +26,12 @@ interface Props {
 }
 
 const ICONS = {
+	'arrow-up-right': '<path d="M7 17 17 7M7 7h10v10"/>',
+	'calendar-days':
+		'<path d="M8 2v4M16 2v4"/><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M3 10h18M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01M16 18h.01"/>',
+	layers: '<path d="m12 2 10 5-10 5L2 7zM2 12l10 5 10-5M2 17l10 5 10-5"/>',
+	tag: '<path d="M20.59 13.41 13.42 20.58a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82Z"/><circle cx="7.5" cy="7.5" r=".5"/>',
+	star: '<path d="m12 2 3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01Z"/>',
 	newspaper:
 		'<path d="M15 18h-5"/><path d="M18 14h-8"/><path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-4 0v-9a2 2 0 0 1 2-2h2"/><rect width="8" height="4" x="10" y="6" rx="1"/>',
 	'notebook-pen':

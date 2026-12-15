@@ -1,0 +1,203 @@
+---
+import Icon from '../Icon.astro';
+import { sourceLabel } from '../../lib/horizon/archive';
+import type { Digest } from '../../lib/horizon/schema';
+
+interface Props {
+	items: Digest['items'];
+	mobile?: boolean;
+}
+const { items, mobile = false } = Astro.props;
+const sources = [...new Set(items.map((i) => i.source_type))];
+const scores = [8, 9].filter((min) => items.some((i) => (i.score ?? 0) >= min));
+const tags = new Map<string, number>();
+for (const item of items)
+	for (const tag of new Set(item.tags)) tags.set(tag, (tags.get(tag) ?? 0) + 1);
+const frequent = [...tags]
+	.filter(([, n]) => n > 1)
+	.sort((a, b) => b[1] - a[1])
+	.slice(0, 6);
+---
+
+<div class:list={['filters', { mobile }]} hidden>
+	<div class="side-panel-section">
+		<div class="side-panel-title">
+			<Icon name="layers" />
+			Sources
+		</div>
+		<div class="row" role="group" aria-label="资讯来源">
+			{['', ...sources].map((source) => (
+				<button type="button" class="side-panel-item" data-horizon-source={source}>
+					{source ? sourceLabel(source) : 'All'}
+					{source && <span>{items.filter((i) => i.source_type === source).length}</span>}
+				</button>
+			))}
+		</div>
+	</div>
+	{scores.length > 0 && (
+		<div class="side-panel-section score">
+			<div class="side-panel-title">
+				<Icon name="star" />
+				Score
+			</div>
+			<div class="row" role="group" aria-label="评分下限">
+				{mobile && <small>Score</small>}
+				{[0, ...scores].map((score) => (
+					<button type="button" data-horizon-score={score}>
+						{score ? score + '+' : 'All'}
+					</button>
+				))}
+			</div>
+		</div>
+	)}
+	{tags.size > 0 && (
+		<div class="side-panel-section tags">
+			<div class="side-panel-title">
+				<Icon name="tag" />
+				Tags
+			</div>
+			{!mobile && frequent.length > 0 && (
+				<div class="tag-cloud">
+					{frequent.map(([tag]) => (
+						<button class="tag-pill" type="button" data-horizon-tag={tag}>
+							{tag}
+						</button>
+					))}
+				</div>
+			)}
+			<details>
+				<summary>
+					{mobile ? 'Tags' : 'All tags'} ({tags.size})
+				</summary>
+				<input type="search" aria-label="搜索标签" placeholder="Search tags" />
+				<div class="choices"></div>
+			</details>
+		</div>
+	)}
+</div>
+
+<style>
+	.filters {
+		margin-top: 1.5rem;
+	}
+	.mobile,
+	.filters[hidden] {
+		display: none;
+	}
+	button:not(.side-panel-item),
+	input {
+		font-family: inherit;
+		background: transparent;
+		border: 0;
+	}
+	button.side-panel-item {
+		font-family: inherit;
+		background: none;
+		border-width: 0 0 0 2px;
+	}
+	.row span {
+		font-size: 0.75rem;
+		margin-left: 0.35rem;
+	}
+	.row button {
+		width: 100%;
+		text-align: left;
+	}
+	.score .row,
+	.mobile .row {
+		display: flex;
+		gap: 0.4rem;
+		flex-wrap: wrap;
+	}
+	.score .row {
+		padding-left: 0.5rem;
+	}
+	.score button,
+	.mobile .row button,
+	.mobile summary {
+		width: auto;
+		border: 1px solid var(--color-border);
+		border-radius: var(--radius-full);
+		padding: 0.25rem 0.65rem;
+		font-size: 0.78rem;
+		line-height: 1.5;
+		color: var(--color-text-muted);
+		cursor: pointer;
+	}
+	.score button:hover,
+	.score button.active,
+	.mobile .row button.active {
+		border-color: rgba(var(--color-primary-rgb), 0.38);
+		color: var(--color-primary);
+		background: rgba(var(--color-primary-rgb), 0.08);
+	}
+	.tag-cloud {
+		margin-bottom: 0.65rem;
+	}
+	.tag-pill {
+		padding: 0;
+	}
+	details {
+		padding-left: 0.5rem;
+	}
+	summary {
+		color: var(--color-primary);
+		font-size: 0.8rem;
+		cursor: pointer;
+		width: fit-content;
+	}
+	input {
+		border: 1px solid var(--color-border);
+		background: var(--color-card);
+		border-radius: var(--radius-md);
+		padding: 0.45rem;
+		margin: 0.65rem 0;
+		width: 100%;
+		color: inherit;
+	}
+	.choices {
+		display: flex;
+		flex-direction: column;
+		align-items: stretch;
+		max-height: 14rem;
+		overflow-y: auto;
+		scrollbar-width: thin;
+	}
+	.choices :global(button) {
+		background: none;
+		border: 0;
+		font-family: inherit;
+		text-align: left;
+		overflow-wrap: anywhere;
+		padding: 0.4rem 0;
+	}
+	@media (max-width: 1320px) {
+		.mobile:not([hidden]) {
+			display: flex;
+			gap: 0.5rem;
+			flex-wrap: wrap;
+			margin: 0.25rem 0 0.8rem;
+		}
+		.side-panel-title,
+		.row span {
+			display: none;
+		}
+		.side-panel-section {
+			margin: 0;
+		}
+		.side-panel-section:first-child {
+			width: 100%;
+		}
+		.score .row,
+		details {
+			padding: 0;
+		}
+		.score .row {
+			align-items: center;
+			color: var(--color-text-muted);
+		}
+		.tags:has(details[open]) {
+			flex: 1 0 100%;
+		}
+	}
+</style>
