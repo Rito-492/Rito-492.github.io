@@ -46,7 +46,6 @@ const jsonLd = {
 
 <Layout
 	title={post.data.title}
-	hideProfileOnMobile
 	showToc={true}
 	tocHeadings={tocHeadings}
 	jsonLd={jsonLd}
@@ -156,15 +155,38 @@ const jsonLd = {
 		</article>
 	</div>
 
-	<!-- 右栏：系列 / 标签 / 目录 -->
-	<Fragment slot="right">
-		<TocSidebar
-			series={post.data.series ?? ''}
-			postTitle="Contents"
-			tags={post.data.tags ?? []}
-			tocHeadings={tocHeadings}
-		/>
+	<Fragment slot="left">
+		{tocHeadings.length > 0 && <TocSidebar tocHeadings={tocHeadings} />}
 	</Fragment>
+	<aside slot="right" class="side-panel" aria-label="文章分类">
+		{post.data.series && (
+			<div class="side-panel-section">
+				<div class="side-panel-title">
+					<Icon name="layers" /> Series
+				</div>
+				<a
+					class="side-panel-item"
+					href={`/blog?series=${encodeURIComponent(post.data.series)}`}
+				>
+					{post.data.series}
+				</a>
+			</div>
+		)}
+		{post.data.tags?.length > 0 && (
+			<div class="side-panel-section">
+				<div class="side-panel-title">
+					<Icon name="tag" /> Tags
+				</div>
+				<nav class="tag-cloud">
+					{post.data.tags.map((tag) => (
+						<a class="tag-pill" href={`/blog?tag=${encodeURIComponent(tag)}`}>
+							{tag}
+						</a>
+					))}
+				</nav>
+			</div>
+		)}
+	</aside>
 </Layout>
 
 <style>

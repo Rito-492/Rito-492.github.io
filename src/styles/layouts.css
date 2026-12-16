@@ -1,7 +1,4 @@
-/* 全站统一三栏外壳：左身份 / 中内容 / 右页面上下文
-   左右栏等宽、等留白，中栏在视觉上保持居中。
-   右栏内容由各页面的 <Fragment slot="right"> 提供，允许为空。 */
-
+/* 左右栏等宽，中栏保持居中。 */
 .page-shell {
 	display: grid;
 	grid-template-columns: minmax(0, 1fr) var(--content-width) minmax(0, 1fr);
@@ -10,7 +7,7 @@
 	position: relative;
 }
 
-/* 左栏：身份与联系（全站固定，内容由 ProfileCard 提供） */
+/* 左栏：身份与联系（首页与 About） */
 .page-left {
 	grid-column: 1;
 	justify-self: end;
@@ -35,7 +32,7 @@
 	padding: 2rem;
 }
 
-/* 1280 宽屏以下三栏放不下 240px 侧栏（700 + 2×240 + 2×40 = 1260，需留呼吸空间） */
+/* 1320px 及以下三栏放不下 240px 侧栏（700 + 2×240 + 2×40 = 1260，需留呼吸空间） */
 @media (max-width: 1320px) {
 	.page-shell {
 		grid-template-columns: 1fr;
@@ -55,15 +52,7 @@
 		grid-column: 1;
 	}
 
-	/* 列表 / 项目 / 文章页在窄屏不再显示身份条（桌面端仍显示）：
-	   这些页面手机端从标题直接开始更紧凑，身份卡留到首页与 About 即可 */
-	.page-shell.hide-profile-mobile .page-left {
-		display: none;
-	}
-
-	/* 右栏（系列/标签/排序/技术栈筛选）在窄屏直接不渲染：
-	   它落到正文末尾只是把桌面端的上下文块堆在页脚前，既没有导航价值又拉长页面。
-	   文章页与 About 的目录另有 MobileToc 浮钮兜底。 */
+	/* 窄屏沿用正文内的筛选与移动目录。 */
 	.page-shell > .side-panel {
 		display: none;
 	}

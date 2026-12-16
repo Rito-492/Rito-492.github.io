@@ -14,7 +14,7 @@ const sortedProjects = projects.sort((a, b) => {
 const allTechs = [...new Set(sortedProjects.flatMap((p) => p.data.tech))].sort();
 ---
 
-<Layout title="Projects - Rito-492" hideProfileOnMobile>
+<Layout title="Projects - Rito-492">
 	<h1 class="visually-hidden">Projects</h1>
 
 	<section class="projects-grid">
@@ -49,50 +49,59 @@ const allTechs = [...new Set(sortedProjects.flatMap((p) => p.data.tech))].sort()
 		)}
 	</section>
 
-	<!-- 右栏：按技术栈筛选 -->
-	<Fragment slot="right">
-		<aside class="side-panel">
-			<div class="side-panel-section">
+	<Fragment slot="left">
+		{sortedProjects.some((p) => p.data.github) && (
+			<aside class="side-panel repositories" aria-label="项目仓库">
 				<div class="side-panel-title">
-					<svg
-						xmlns="http://www.w3.org/2000/svg"
-						width="16"
-						height="16"
-						viewBox="0 0 24 24"
-						fill="none"
-						stroke="currentColor"
-						stroke-width="2"
-						stroke-linecap="round"
-						stroke-linejoin="round"
-					>
-						<path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z" />
-						<line x1="7" y1="7" x2="7.01" y2="7" />
-					</svg>
-					<span>Tech Stack</span>
+					<Icon name="github" /> Repositories
 				</div>
-				<nav id="techFilter">
-					<a class="side-panel-item active" data-tech="all">
-						All
-					</a>
-					{allTechs.map((tech) => (
-						<a class="side-panel-item" data-tech={tech}>
-							{tech}
-						</a>
-					))}
-				</nav>
-			</div>
-		</aside>
+				{sortedProjects.map(
+					({ data }) =>
+						data.github && (
+							<a
+								class="side-panel-item"
+								href={data.github}
+								target="_blank"
+								rel="noopener noreferrer"
+								data-tech={JSON.stringify(data.tech)}
+							>
+								{data.title}
+							</a>
+						),
+				)}
+			</aside>
+		)}
 	</Fragment>
+	<aside slot="right" class="side-panel" aria-label="技术栈筛选">
+		<div class="side-panel-section">
+			<div class="side-panel-title">
+				<Icon name="tag" />
+				<span>Tech Stack</span>
+			</div>
+			<nav id="techFilter">
+				<a class="side-panel-item active" data-tech="all">
+					All
+				</a>
+				{allTechs.map((tech) => (
+					<a class="side-panel-item" data-tech={tech}>
+						{tech}
+					</a>
+				))}
+			</nav>
+		</div>
+	</aside>
 </Layout>
 
 <script>
 	// 按技术栈筛选项目（View Transitions 安全：每次导航重新初始化）
 	function initProjectFilter() {
 		const nav = document.getElementById('techFilter');
-		const grid = document.querySelector('.projects-grid');
-		if (!nav || !grid) return;
+		if (!nav || nav.dataset.ready) return;
 
-		const cards = Array.from(grid.querySelectorAll<HTMLElement>('.project-card'));
+		nav.dataset.ready = 'true';
+		const entries = document.querySelectorAll<HTMLElement>(
+			'.project-card, .repositories [data-tech]',
+		);
 
 		nav.addEventListener('click', (e) => {
 			const item = (e.target as HTMLElement).closest('.side-panel-item') as HTMLElement;
@@ -101,9 +110,9 @@ const allTechs = [...new Set(sortedProjects.flatMap((p) => p.data.tech))].sort()
 			item.classList.add('active');
 
 			const tech = item.dataset.tech;
-			cards.forEach((card) => {
-				const techs: string[] = JSON.parse(card.dataset.tech ?? '[]');
-				card.style.display = tech === 'all' || techs.includes(tech!) ? '' : 'none';
+			entries.forEach((entry) => {
+				const techs: string[] = JSON.parse(entry.dataset.tech ?? '[]');
+				entry.hidden = tech !== 'all' && !techs.includes(tech!);
 			});
 		});
 	}
@@ -112,6 +121,12 @@ const allTechs = [...new Set(sortedProjects.flatMap((p) => p.data.tech))].sort()
 </script>
 
 <style>
+	.project-card[hidden],
+	.repositories .side-panel-item[hidden],
+	.repositories:not(:has(a:not([hidden]))) {
+		display: none;
+	}
+
 	.projects-grid {
 		grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
 	}

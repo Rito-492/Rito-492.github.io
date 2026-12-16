@@ -1,6 +1,4 @@
-/* 右侧栏共享原语：文章页目录（TocSidebar）与博客列表筛选栏（blog-sidebar）
-   两者视觉语言一致（左侧发丝线 + 主色标题 + 左侧 2px 指示条），差异只在内容，故抽公共层 */
-
+/* 左右侧栏共用滚动、标题和导航样式。 */
 .side-panel {
 	grid-column: 3;
 	justify-self: start;
@@ -14,6 +12,13 @@
 	padding: 1.25rem 0.75rem 1.25rem 0;
 	/* 默认隐藏滚动条，避免与内容争视觉 */
 	scrollbar-width: none;
+}
+
+/* Layout 在 main 前输出 left 插槽，在其后输出 right 插槽。 */
+.page-shell > .side-panel:first-child {
+	grid-column: 1;
+	justify-self: end;
+	padding-inline: 0.75rem 0;
 }
 
 .side-panel::-webkit-scrollbar {
@@ -48,7 +53,7 @@
 	background: transparent;
 }
 
-/* 右侧栏单项文本过长：单行显示，右缘渐隐；悬停时向左滚动露出全文 */
+/* 侧栏单项文本过长：单行显示，右缘渐隐；悬停时向左滚动露出全文 */
 .side-panel .scroll-text {
 	display: block;
 	max-width: 100%;
@@ -64,8 +69,7 @@
 	display: none;
 }
 
-.side-panel .side-panel-title .scroll-text,
-.side-panel .toc-series .scroll-text {
+.side-panel .side-panel-title .scroll-text {
 	flex: 1 1 auto;
 	min-width: 0;
 }

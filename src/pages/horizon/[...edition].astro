@@ -45,12 +45,7 @@ const directions = [
 ];
 ---
 
-<Layout
-	title={title + ' - Rito-492'}
-	description={description}
-	hideProfileOnMobile
-	editionMeta={{ canonical, rss }}
->
+<Layout title={title + ' - Rito-492'} description={description} editionMeta={{ canonical, rss }}>
 	<div data-horizon>
 		<h1>
 			<Icon name="newspaper" size={24} />
@@ -168,11 +163,12 @@ const directions = [
 			</>
 		)}
 	</div>
+	<Fragment slot="left">{headings.length > 0 && <TocSidebar tocHeadings={headings} />}</Fragment>
 	<Fragment slot="right">
 		{edition && groups.length > 0 && (
-			<TocSidebar tocHeadings={headings}>
+			<aside class="side-panel" aria-label="资讯筛选">
 				<DigestFilters digest={edition} />
-			</TocSidebar>
+			</aside>
 		)}
 	</Fragment>
 </Layout>

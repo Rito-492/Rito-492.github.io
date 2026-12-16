@@ -17,10 +17,10 @@ const allSeries = [
 const allTags = [...new Set(posts.filter((p) => p.data.tags).flatMap((p) => p.data.tags!))].sort();
 ---
 
-<Layout title="Blog - Rito-492" hideProfileOnMobile>
+<Layout title="Blog - Rito-492">
 	<h1 class="visually-hidden">Blog</h1>
 
-	<!-- 窄屏筛选：右栏在手机上不渲染，改由一行 chip 承担同样的筛选/排序 -->
+	<!-- 窄屏筛选：侧栏在手机上不渲染，改由一行 chip 承担同样的筛选/排序 -->
 	<div class="mobile-filters">
 		<div class="chip-row">
 			<button type="button" class="filter-chip active" data-series="all">
@@ -142,40 +142,41 @@ const allTags = [...new Set(posts.filter((p) => p.data.tags).flatMap((p) => p.da
 		<p class="no-posts">没有符合筛选条件的文章</p>
 	</div>
 
-	<Fragment slot="right">
-		<aside class="side-panel">
-			{allSeries.length > 0 && (
-				<div class="side-panel-section">
-					<div class="side-panel-title">
-						<svg
-							xmlns="http://www.w3.org/2000/svg"
-							width="16"
-							height="16"
-							viewBox="0 0 24 24"
-							fill="none"
-							stroke="currentColor"
-							stroke-width="2"
-							stroke-linecap="round"
-							stroke-linejoin="round"
-						>
-							<path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20" />
-						</svg>
-						<span>Series</span>
-					</div>
-					<nav id="seriesFilter">
-						<a class="side-panel-item active" data-series="all">
-							{' '}
-							All{' '}
-						</a>
-						{allSeries.map((series) => (
-							<a class="side-panel-item" data-series={series}>
-								{series}
-							</a>
-						))}
-					</nav>
+	<aside slot="left" class="side-panel" aria-label="系列筛选">
+		{allSeries.length > 0 && (
+			<div class="side-panel-section">
+				<div class="side-panel-title">
+					<svg
+						xmlns="http://www.w3.org/2000/svg"
+						width="16"
+						height="16"
+						viewBox="0 0 24 24"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="2"
+						stroke-linecap="round"
+						stroke-linejoin="round"
+					>
+						<path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20" />
+					</svg>
+					<span>Series</span>
 				</div>
-			)}
-
+				<nav id="seriesFilter">
+					<a class="side-panel-item active" data-series="all">
+						{' '}
+						All{' '}
+					</a>
+					{allSeries.map((series) => (
+						<a class="side-panel-item" data-series={series}>
+							{series}
+						</a>
+					))}
+				</nav>
+			</div>
+		)}
+	</aside>
+	<Fragment slot="right">
+		<aside class="side-panel" aria-label="标签筛选与排序">
 			{allTags.length > 0 && (
 				<div class="side-panel-section">
 					<div class="side-panel-title">
@@ -207,7 +208,6 @@ const allTags = [...new Set(posts.filter((p) => p.data.tags).flatMap((p) => p.da
 					</a>
 				</div>
 			)}
-
 			<div class="side-panel-section">
 				<div class="side-panel-title">
 					<svg
@@ -343,7 +343,7 @@ const allTags = [...new Set(posts.filter((p) => p.data.tags).flatMap((p) => p.da
 		margin-top: 0.25rem;
 	}
 
-	/* 窄屏 chip 筛选（桌面端用右栏，这里默认不渲染） */
+	/* 窄屏 chip 筛选（桌面端用侧栏，这里默认不渲染） */
 	.mobile-filters {
 		display: none;
 	}
@@ -415,7 +415,7 @@ const allTags = [...new Set(posts.filter((p) => p.data.tags).flatMap((p) => p.da
 
 <script>
 	// 列表页交互：筛选 / 排序 / URL 参数
-	// 桌面端控件在右栏（#seriesFilter / #tagFilter / #sortBtn），窄屏控件是正文顶部的 chip 行
+	// 桌面端控件在侧栏（#seriesFilter / #tagFilter / #sortBtn），窄屏控件是正文顶部的 chip 行
 	// （.mobile-filters）。两套控件共享同一份状态，点任何一处都会同步另一处。
 	type ListState = { series: string; tags: Set<string>; newest: boolean };
 	const listState: ListState = { series: 'all', tags: new Set(), newest: true };
