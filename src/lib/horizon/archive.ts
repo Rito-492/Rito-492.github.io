@@ -23,15 +23,16 @@ export async function archive() {
 export function groupsFor(edition: Digest) {
 	const groups = new Map<string, Digest['items']>();
 	for (const item of edition.items) {
-		const key = item.section ?? item.profile;
+		const key = item.section || item.profile;
 		if (!groups.has(key)) groups.set(key, []);
 		groups.get(key)!.push(item);
 	}
 	return Array.from(groups, ([profile, items]) => ({
+		alert: profile === 'arch',
 		id: 'group-' + encodeURIComponent(profile),
-		title: items[0].group,
+		title: items[0].group || (profile === 'arch' ? 'Arch 手动干预' : profile),
 		items,
-	}));
+	})).sort((a, b) => Number(b.alert) - Number(a.alert));
 }
 
 const sources: Record<string, string> = {

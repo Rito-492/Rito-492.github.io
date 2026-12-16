@@ -1,0 +1,92 @@
+---
+import Icon from '../Icon.astro';
+import { readings, type Digest } from '../../lib/horizon/schema';
+
+interface Props {
+	digest: Digest;
+	mobile?: boolean;
+}
+const { digest, mobile = false } = Astro.props;
+const options = ['', ...readings]
+	.map((value) => ({
+		value,
+		count: digest.items.filter((i) => !value || i.reading === value).length,
+	}))
+	.filter((o) => o.count);
+---
+
+{options.length > 1 && (
+	<div class:list={['reading', 'side-panel-section', { mobile }]} hidden>
+		{!mobile && (
+			<div class="side-panel-title">
+				<Icon name="newspaper" /> Reading
+			</div>
+		)}
+		<div role="group" aria-label="阅读层级">
+			{options.map(({ value, count }) => (
+				<button type="button" class="side-panel-item" data-horizon-reading={value}>
+					{value || 'All'} <span>{count}</span>
+				</button>
+			))}
+		</div>
+	</div>
+)}
+<style>
+	.reading[hidden],
+	.mobile {
+		display: none;
+	}
+	[role='group'] {
+		display: flex;
+		flex-direction: column;
+		gap: 0.4rem;
+	}
+	button.side-panel-item {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.4rem;
+		text-transform: capitalize;
+		background: none;
+		border-width: 0 0 0 2px;
+		font-family: inherit;
+	}
+	span {
+		font-size: 0.75rem;
+		font-variant-numeric: tabular-nums;
+	}
+	@media (max-width: 1320px) {
+		.mobile:not([hidden]) {
+			display: block;
+			margin: 0.2rem 0 1rem;
+		}
+		[role='group'] {
+			flex-direction: row;
+			flex-wrap: wrap;
+			gap: 0.25rem;
+		}
+		button.side-panel-item {
+			border: 1px solid transparent;
+			border-radius: var(--radius-full);
+			padding: 0.35rem 0.6rem;
+			min-height: 2.2rem;
+			font-size: 0.81rem;
+		}
+		button.active {
+			background: rgba(var(--color-primary-rgb), 0.08);
+			border-color: rgba(var(--color-primary-rgb), 0.3);
+		}
+	}
+	@media (max-width: 420px) {
+		button.side-panel-item {
+			gap: 0.25rem;
+			padding: 0.3rem 0.4rem;
+			font-size: 0.78rem;
+		}
+	}
+	@media (max-width: 360px) {
+		button.side-panel-item {
+			padding: 0.3rem 0.22rem;
+		}
+	}
+</style>

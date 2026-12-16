@@ -13,24 +13,27 @@ const link = z
 	})
 	.nullable();
 
+export const readings = ['deep', 'focus', 'brief'] as const;
+
 const item = z.object({
 	id: z.string().regex(/^[\w-]+$/),
-	anchor: z.string(),
+	anchor: z.string().optional(),
 	profile: z.string().min(1),
-	section: z.string().min(1).optional(),
-	group: z.string().min(1),
+	section: z.string().trim().nullish(),
+	reading: z.enum(readings).optional().catch(undefined),
+	group: z.string().trim().nullish(),
 	title: z.string().min(1),
-	score: z.number().min(0).max(10).nullable(),
-	category: z.string().nullable(),
-	tags: z.array(z.string()),
+	score: z.number().min(0).max(10).nullish(),
+	category: z.string().nullish(),
+	tags: z.array(z.string()).default([]),
 	source_type: z.string().min(1),
-	source: z.string(),
+	source: z.string().default(''),
 	published_at: z.iso.datetime({ offset: true }),
-	url: link,
-	discussion_url: link,
-	summary: z.string(),
-	sections: z.array(z.object({ title: z.string(), content: z.string() })),
-	references: z.array(z.object({ title: z.string(), url: link })),
+	url: link.default(null),
+	discussion_url: link.default(null),
+	summary: z.string().nullish(),
+	sections: z.array(z.object({ title: z.string(), content: z.string() })).default([]),
+	references: z.array(z.object({ title: z.string(), url: link })).default([]),
 });
 
 export const digestSchema = z

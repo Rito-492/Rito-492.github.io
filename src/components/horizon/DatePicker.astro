@@ -11,16 +11,15 @@ const { edition, issues } = Astro.props;
 const current = issueKey(edition);
 const base = editionPath();
 const months = [...new Set(issues.map((key) => key.slice(0, 7)))];
-const sameDay = issues.filter((key) => key.startsWith(edition.date));
 ---
 
 <div class="picker" data-issues={issues.join(' ')} data-base={base}>
 	<a href={editionPath(current)} aria-label="本期永久链接">
-		<time datetime={edition.date}>{issueLabel(current)}</time>
+		<time datetime={edition.date}>{edition.date}</time>
 	</a>
 	<details hidden>
 		<summary aria-label={'选择日报日期，当前为 ' + issueLabel(current)}>
-			<time datetime={edition.date}>{issueLabel(current)}</time>
+			<time datetime={edition.date}>{edition.date}</time>
 			<Icon name="chevron-down" size={15} />
 		</summary>
 		<div class="calendar">
@@ -36,17 +35,9 @@ const sameDay = issues.filter((key) => key.startsWith(edition.date));
 			</div>
 			<div class="days"></div>
 			<div class="editions">
-				{sameDay.map((key) => (
-					<a href={editionPath(key)} aria-current={key === current ? 'page' : undefined}>
-						{key === current ? (
-							<>
-								<Icon name="link" size={14} /> Permalink
-							</>
-						) : (
-							issueLabel(key)
-						)}
-					</a>
-				))}
+				<a href={editionPath(current)}>
+					<Icon name="link" size={14} /> Permalink
+				</a>
 			</div>
 		</div>
 	</details>
@@ -62,15 +53,16 @@ const sameDay = issues.filter((key) => key.startsWith(edition.date));
 		const current = fallback.querySelector('time')!.dateTime;
 		const select = picker.querySelector('select')!;
 		const days = picker.querySelector('.days')!;
-		// 每天默认进入该语言最新一期。同日的其他版次也可从日历下方直达。
-		const links = new Map<string, string>();
-		for (const key of picker.dataset.issues!.split(' ')) {
-			const date = key.slice(0, 10);
-			if (!links.has(date)) links.set(date, picker.dataset.base + key + '/');
-		}
-		links.set(current, fallback.href);
+		// 仅在打开日历时为所选月份生成日期链接。
 		function showMonth() {
 			const month = select.value;
+			const links = new Map<string, string>();
+			for (const key of picker.dataset.issues!.split(' ')) {
+				if (!key.startsWith(month)) continue;
+				const date = key.slice(0, 10);
+				if (!links.has(date)) links.set(date, picker.dataset.base + key + '/');
+			}
+			links.set(current, fallback.href);
 			const first = new Date(month + '-01T00:00:00Z');
 			const offset = (first.getUTCDay() + 6) % 7;
 			first.setUTCMonth(first.getUTCMonth() + 1, 0);
@@ -97,8 +89,7 @@ const sameDay = issues.filter((key) => key.startsWith(edition.date));
 			}
 		});
 		details.addEventListener('focusout', (e) => {
-			if (e.relatedTarget instanceof Node && !details.contains(e.relatedTarget))
-				details.open = false;
+			if (e.relatedTarget instanceof Node && !details.contains(e.relatedTarget)) details.open = false;
 		});
 		details.addEventListener('keydown', (e) => {
 			if (e.key !== 'Escape') return;

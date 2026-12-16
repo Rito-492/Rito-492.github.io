@@ -7,45 +7,24 @@ function initDigest() {
 	shell.dataset.horizonReady = 'true';
 	const digest = shell.querySelector<HTMLElement>('[data-horizon]')!;
 	const all = (selector: string) => Array.from(shell.querySelectorAll<HTMLElement>(selector));
-	const cards = all('.news-card').map((el) => ({
-		el,
-		tags: Array.from(
-			el.querySelectorAll<HTMLElement>('[data-horizon-tag]'),
-			(btn) => btn.dataset.horizonTag!,
-		),
-	}));
+	const cards = all('.news-card').map((el) => {
+		const row = el.querySelector<HTMLElement>('[data-tags]');
+		const tags: string[] = row ? JSON.parse(row.dataset.tags!) : [];
+		return { el, tags, row };
+	});
 	const header = document.querySelector('body > header');
-	const layout = new ResizeObserver((entries) => {
-		for (const { target, contentRect } of entries) {
-			// 窄屏站名可能换行，筛选条始终贴在站点导航下方。
-			if (target === header) {
-				digest.style.setProperty(
-					'--digest-header',
-					header.getBoundingClientRect().height + 'px',
-				);
-				continue;
-			}
-			if (!contentRect.width) continue;
-			// 最多预览两个标签。放不下时把第二个也收进 +N，避免两个名字都被截断。
-			const more = target.querySelector<HTMLButtonElement>('[data-horizon-more]');
-			if (!more || more.getAttribute('aria-expanded') === 'true') continue;
-			const labels = target.querySelectorAll<HTMLButtonElement>('[data-horizon-tag]');
-			labels[1].hidden = false;
-			more.hidden = labels.length === 2;
-			const clipped = [labels[0], labels[1]].some(
-				(label) => label.scrollWidth > label.clientWidth,
-			);
-			labels[1].hidden = clipped;
-			const extra = labels.length - (clipped ? 1 : 2);
-			more.hidden = !extra;
-			more.textContent = '+' + extra;
-		}
+	const layout = new ResizeObserver(([entry]) => {
+		digest.style.setProperty(
+			'--digest-header',
+			entry.target.getBoundingClientRect().height + 'px',
+		);
 	});
 	if (header) layout.observe(header);
-	for (const row of all('.news-tags:has([data-horizon-more])')) layout.observe(row);
 	document.addEventListener('astro:before-swap', () => layout.disconnect(), { once: true });
 	const tags = new Set(cards.flatMap((card) => card.tags).sort((a, b) => a.localeCompare(b)));
 	const params = new URLSearchParams(location.search);
+	let reading = params.get('reading') ?? '';
+	if (!cards.some((c) => c.el.dataset.reading === reading)) reading = '';
 	let source = params.get('source') ?? '';
 	let score = Number(params.get('score'));
 	if (!cards.some((c) => c.el.dataset.source === source)) source = '';
@@ -76,15 +55,41 @@ function initDigest() {
 		button.dataset.horizonTag = tag;
 		button.textContent = tag + (remove ? ' ×' : '');
 		if (remove) button.setAttribute('aria-label', '移除标签 ' + tag);
-		else button.className = 'tag-pill';
+		else {
+			button.className = 'tag-pill';
+			button.classList.toggle('active', selected.has(tag));
+			button.setAttribute('aria-pressed', String(selected.has(tag)));
+		}
 		return button;
 	};
-	for (const filters of all('.filters')) {
+	// toggle 不冒泡，在内容区捕获。只为展开的资讯创建标签按钮。
+	digest.addEventListener(
+		'toggle',
+		(event) => {
+			const details = event.target;
+			if (!(details instanceof HTMLDetailsElement)) return;
+			const card = cards.find(({ el }) => el === details.parentElement);
+			if (!card?.row) return;
+			if (details.open) card.row.replaceChildren(...card.tags.map((tag) => tagButton(tag)));
+			else card.row.replaceChildren();
+		},
+		true,
+	);
+	for (const filters of all('.filters, .reading')) {
 		filters.hidden = false;
 		const search = filters.querySelector('input');
 		const choices = filters.querySelector('.choices');
 		if (!search || !choices) continue;
-		choices.replaceChildren(...Array.from(tags, (t) => tagButton(t)));
+		// 标签库只在用户打开时生成，收起时释放节点。
+		const details = search.closest('details')!;
+		details.addEventListener('toggle', () => {
+			if (!details.open) {
+				choices.replaceChildren();
+				search.value = '';
+				return;
+			}
+			choices.replaceChildren(...Array.from(tags, (t) => tagButton(t)));
+		});
 		search.addEventListener('input', () => {
 			for (const el of choices.querySelectorAll<HTMLElement>('button')) {
 				el.hidden = !el.dataset
@@ -97,24 +102,33 @@ function initDigest() {
 	function render(updateURL = false) {
 		// 来源计数保留评分和标签条件，便于切换来源前预览结果。
 		const bySource = new Map<string, number>();
+		const byReading = new Map<string, number>();
 		let count = 0;
 		for (const { el, tags } of cards) {
-			const match =
+			const matchesOther =
 				(!score || Number(el.dataset.score ?? 0) >= score) &&
 				(!selected.size || tags.some((t) => selected.has(t)));
-			el.hidden = !match || (!!source && el.dataset.source !== source);
+			const matchesSource = !source || el.dataset.source === source;
+			if (matchesOther && matchesSource) {
+				byReading.set('', (byReading.get('') ?? 0) + 1);
+				const tier = el.dataset.reading;
+				if (tier) byReading.set(tier, (byReading.get(tier) ?? 0) + 1);
+			}
+			const match = matchesOther && (!reading || el.dataset.reading === reading);
+			el.hidden = !match || !matchesSource;
 			if (!el.hidden) count++;
 			if (!match) continue;
 			const key = el.dataset.source!;
 			bySource.set(key, (bySource.get(key) ?? 0) + 1);
 			bySource.set('', (bySource.get('') ?? 0) + 1);
 		}
+		const tocLinks = all('#tocNav a, #mobileTocPanel a');
 		for (const group of all('[data-digest-group]')) {
 			const n = group.querySelectorAll('.news-card:not([hidden])').length;
 			group.hidden = !n;
 			const heading = group.querySelector('h2')!;
 			heading.querySelector('span')!.textContent = String(n);
-			for (const link of all('#tocNav a, #mobileTocPanel a')) {
+			for (const link of tocLinks) {
 				if (link.getAttribute('href') !== '#' + heading.id) continue;
 				link.closest('li')!.hidden = !n;
 				const total = link.querySelector('.toc-count');
@@ -124,9 +138,17 @@ function initDigest() {
 		}
 		for (const el of all('.mobile-toc, .toc-nav, .toc-sidebar > .side-panel-title'))
 			el.hidden = count === 0;
+		const alert = digest.querySelector<HTMLElement>('[data-alert-link]');
+		if (alert) alert.hidden = !digest.querySelector('.notice[hidden]');
+		for (const button of all('[data-horizon-reading]')) {
+			const tier = button.dataset.horizonReading!;
+			button.querySelector('span')!.textContent = String(byReading.get(tier) ?? 0);
+			button.classList.toggle('active', reading === tier);
+			button.setAttribute('aria-pressed', String(reading === tier));
+		}
 		const activeCount = Number(!!source) + Number(score > 0) + selected.size;
-		const filtering = activeCount > 0;
-		toggle.querySelector('[data-filter-count]')!.textContent = filtering
+		const filtering = activeCount > 0 || !!reading;
+		toggle.querySelector('[data-filter-count]')!.textContent = activeCount
 			? String(activeCount)
 			: '';
 		for (const button of all('[data-horizon-source]'))
@@ -136,7 +158,7 @@ function initDigest() {
 		clear.hidden = !filtering;
 		digest.querySelector('[data-results]')!.textContent = filtering
 			? count + ' of ' + cards.length
-			: count + ' selected';
+			: count + ' stories';
 		digest.querySelector<HTMLElement>('[data-no-results]')!.hidden = count > 0;
 		digest
 			.querySelector('[data-selected]')!
@@ -154,7 +176,8 @@ function initDigest() {
 		}
 		if (updateURL) {
 			const url = new URL(location.href);
-			for (const key of ['source', 'score', 'tag']) url.searchParams.delete(key);
+			for (const key of ['reading', 'source', 'score', 'tag']) url.searchParams.delete(key);
+			if (reading) url.searchParams.set('reading', reading);
 			if (source) url.searchParams.set('source', source);
 			if (score) url.searchParams.set('score', String(score));
 			for (const tag of selected) url.searchParams.append('tag', tag);
@@ -163,7 +186,24 @@ function initDigest() {
 		}
 		document.dispatchEvent(new Event('horizon:filter'));
 	}
+	function resetFilters() {
+		reading = '';
+		source = '';
+		score = 0;
+		selected.clear();
+	}
+	// 带筛选参数的永久链接也必须能看到目标新闻。
+	const target = cards.find((c) => '#' + c.el.id === location.hash)?.el;
 	render();
+	if (target) {
+		if (target.hidden) {
+			resetFilters();
+			render(true);
+			history.replaceState(history.state, '', '#' + target.id);
+		}
+		target.querySelector('details')!.open = true;
+		target.scrollIntoView({ behavior: 'instant' });
+	}
 	shell.addEventListener('click', async (e) => {
 		if (!(e.target instanceof Element)) return;
 		const link = e.target.closest<HTMLAnchorElement>('.permalink');
@@ -175,36 +215,33 @@ function initDigest() {
 				);
 				url.hash = link.hash;
 				await navigator.clipboard.writeText(url.href);
-				const icon = link.firstElementChild;
-				if (!icon) return;
 				link.textContent = 'Copied!';
-				setTimeout(() => link.replaceChildren(icon), 1600);
+				setTimeout(() => (link.textContent = 'Copy link'), 1600);
 			} catch {
 				location.href = link.href;
 			}
 			return;
 		}
+		if (e.target.closest('[data-alert-link]')) {
+			resetFilters();
+			render(true);
+			return;
+		}
 		const button = e.target.closest('button');
 		if (!button) return;
 		const d = button.dataset;
-		if (d.horizonMore !== undefined) {
-			for (const el of button.parentElement!.querySelectorAll<HTMLElement>('[hidden]'))
-				el.hidden = false;
-			button.hidden = true;
-			button.setAttribute('aria-expanded', 'true');
-			return;
-		}
-		if (button === clear) {
-			source = '';
-			score = 0;
-			selected.clear();
-		} else if (d.horizonSource !== undefined) source = d.horizonSource;
+		if (button === clear) resetFilters();
+		else if (d.horizonReading !== undefined) reading = d.horizonReading;
+		else if (d.horizonSource !== undefined) source = d.horizonSource;
 		else if (d.horizonScore !== undefined) score = Number(d.horizonScore);
 		else if (d.horizonTag !== undefined) {
 			if (!selected.delete(d.horizonTag)) selected.add(d.horizonTag);
 		} else return;
 		render(true);
-		if (button.closest('.news-card')) {
+		if (
+			button.closest('.news-card') ||
+			(button.closest('.side-panel') && digest.getBoundingClientRect().top < 0)
+		) {
 			setFiltersOpen(false);
 			digest.scrollIntoView();
 		}

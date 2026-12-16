@@ -42,21 +42,6 @@ const frequent = [...tags]
 			))}
 		</div>
 	</div>
-	{scores.length > 0 && (
-		<div class="side-panel-section score">
-			<div class="side-panel-title">
-				<Icon name="star" />
-				Score
-			</div>
-			<div class="row" role="group" aria-label="评分下限">
-				{[0, ...scores].map((score) => (
-					<button type="button" data-horizon-score={score}>
-						{score ? score + '+' : 'All'}
-					</button>
-				))}
-			</div>
-		</div>
-	)}
 	{tags.size > 0 && (
 		<div class="side-panel-section tags">
 			<div class="side-panel-title">
@@ -78,6 +63,18 @@ const frequent = [...tags]
 				<div class="choices"></div>
 			</details>
 		</div>
+	)}
+	{scores.length > 0 && (
+		<details class="side-panel-section score">
+			<summary>Score</summary>
+			<div class="row" role="group" aria-label="评分下限">
+				{[0, ...scores].map((score) => (
+					<button type="button" data-horizon-score={score}>
+						{score ? score + '+' : 'All'}
+					</button>
+				))}
+			</div>
+		</details>
 	)}
 </div>
 
@@ -124,7 +121,7 @@ const frequent = [...tags]
 		flex-wrap: wrap;
 	}
 	.score .row {
-		padding-left: 0.5rem;
+		margin-top: .5rem;
 	}
 	.score button,
 	.mobile .row button,
