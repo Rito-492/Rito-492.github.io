@@ -27,7 +27,7 @@ git -C ~/workspace/40_garden pull
 
 ## Horizon 每日资讯
 
-`/horizon/` 和 `/horizon/en/` 展示各语言最新一期，永久链接带北京时间日期。历史记录见 `/horizon/archive/`。中英文订阅分别为 `/horizon/rss.xml` 和 `/horizon/en/rss.xml`，每份保留最近 30 期。个人文章仍使用 `/rss.xml`。
+`/horizon/` 展示最新中文简报，历史记录见 `/horizon/archive/`，订阅 `/horizon/rss.xml` 保留最近 30 期。旧英文链接和订阅保留历史内容。个人文章仍使用 `/rss.xml`。
 
 本地首次预览时，在站点根目录检出公开归档。
 
@@ -68,7 +68,7 @@ src/
 │   ├── about.astro         # 关于
 │   ├── projects.astro      # 项目列表
 │   ├── 404.astro           # 404
-│   ├── horizon/            # 双语日报、历史归档与独立 RSS
+│   ├── horizon/            # 中文日报、历史归档与独立 RSS
 │   ├── rss.xml.ts          # RSS 全文输出
 │   └── blog/
 │       ├── index.astro     # 博客列表（时间线 + 系列/标签筛选 + 排序）
@@ -197,6 +197,8 @@ import Layout from '../layouts/Layout.astro';
 
 构建时从私有 vault 仓库拉取 `20_blog/`（sparse-checkout），需要 `BLOG_REPO_TOKEN`。
 同时从公开的 Horizon 仓库检出 `digest-history` 分支的 `digests/`，归档不可用时恢复上次通过校验的缓存。没有有效缓存则停止部署，保留线上版本。计划在北京时间 06:50、10:50、14:50、18:50、22:50 和次日 02:50 重建，同步文章和日报。CI 用 Node 24（`deploy.yml` 的 `setup-node`），与本地推荐版本一致。
+
+[日报发布检查](.github/workflows/check-horizon.yml) 在北京时间 07:21、07:51、19:21、19:51 比较当期中文归档和线上页面的 canonical。仅当归档齐全且页面落后时复用部署流程，此时必须使用包含当期中文数据的有效快照。若第二次检查仍缺归档，Actions 会报告失败。需要立即检查时可手动运行 **Check Horizon publication**，不会调用模型。
 
 ---
 

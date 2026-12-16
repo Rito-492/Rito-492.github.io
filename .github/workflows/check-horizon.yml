@@ -1,0 +1,55 @@
+name: Check Horizon publication
+
+on:
+    workflow_dispatch:
+    schedule:
+        # Asia/Shanghai 07:21、19:21。复查在 07:51、19:51。
+        - cron: '21 23 * * *'
+        - cron: '21 11 * * *'
+        - cron: '51 23 * * *'
+        - cron: '51 11 * * *'
+
+permissions:
+    contents: read
+
+concurrency:
+    group: horizon-publication
+    cancel-in-progress: false
+
+jobs:
+    check:
+        runs-on: ubuntu-latest
+        outputs:
+            issue: ${{ steps.live.outputs.issue }}
+        steps:
+            - uses: actions/checkout@v7
+              with:
+                  persist-credentials: false
+                  sparse-checkout: .github/scripts
+            - uses: actions/checkout@v7
+              with:
+                  repository: Rito-492/Horizon
+                  ref: digest-history
+                  path: _horizon
+                  sparse-checkout: digests
+                  persist-credentials: false
+            - uses: actions/setup-node@v7
+              with:
+                  node-version: '24'
+            - id: live
+              env:
+                  CRON: ${{ github.event.schedule || 'manual' }}
+              run: node .github/scripts/horizon-check.mjs
+
+    recover:
+        needs: check
+        if: needs.check.outputs.issue != ''
+        permissions:
+            contents: read
+            pages: write
+            id-token: write
+        uses: ./.github/workflows/deploy.yml
+        with:
+            required_issue: ${{ needs.check.outputs.issue }}
+        secrets:
+            BLOG_REPO_TOKEN: ${{ secrets.BLOG_REPO_TOKEN }}

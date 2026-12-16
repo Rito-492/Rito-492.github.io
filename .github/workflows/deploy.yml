@@ -7,6 +7,14 @@ on:
         # Asia/Shanghai 06:50、10:50、14:50、18:50、22:50、次日 02:50
         - cron: '50 2,6,10,14,18,22 * * *'
     workflow_dispatch:
+    workflow_call:
+        inputs:
+            required_issue:
+                required: true
+                type: string
+        secrets:
+            BLOG_REPO_TOKEN:
+                required: true
 
 permissions:
     contents: read
@@ -61,6 +69,18 @@ jobs:
               run: |
                   node --input-type=module -e "import { readArchive } from './src/lib/horizon/schema.ts'; readArchive('_horizon/digests')"
                   mv _horizon/digests src/content/horizon
+
+            - name: Require fresh Chinese archive for a catch-up build
+              if: inputs.required_issue != ''
+              env:
+                  ISSUE: ${{ inputs.required_issue }}
+              run: |
+                  node --input-type=module <<'JS'
+                  import { readArchive } from './src/lib/horizon/schema.ts';
+                  const archive = readArchive('src/content/horizon');
+                  const key = process.env.ISSUE.replace('/', '-') + '.zh';
+                  if (!archive[key]) throw new Error('Missing requested edition: ' + key);
+                  JS
 
             - name: Restore last valid Horizon snapshot
               if: steps.validate.outcome != 'success'

@@ -47,17 +47,12 @@ export const sourceLabel = (key: string) => (Object.hasOwn(sources, key) ? sourc
 export function pathsFor(editions: Digest[], language: Language) {
 	const days = editions.filter((d) => d.language === language);
 	const issues = days.map(issueKey);
-	const translations = new Map(
-		editions.filter((d) => d.language !== language).map((d) => [issueKey(d), d]),
-	);
 	return days.flatMap((edition, index) => {
-		const other = translations.get(issues[index]);
 		const props = {
 			edition,
 			issues,
 			previous: issues[index + 1],
 			next: issues[index - 1],
-			other,
 		};
 		const prefix = language === 'en' ? 'en/' : '';
 		const paths: { params: { edition?: string }; props: typeof props }[] = [

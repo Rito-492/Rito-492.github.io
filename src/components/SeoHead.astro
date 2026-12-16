@@ -5,7 +5,6 @@ import { SITE } from '../config';
 export interface EditionMeta {
 	language: 'zh' | 'en';
 	canonical: string;
-	alternate?: string;
 	rss: string;
 }
 interface Props {
@@ -85,16 +84,6 @@ const ogImage = image.startsWith('http') ? image : `${SITE.url}${image}`;
 <!-- RSS -->
 {editionMeta && (
 	<link rel="alternate" type="application/rss+xml" title="Horizon" href={editionMeta.rss} />
-)}
-{editionMeta?.alternate && (
-	<>
-		<link rel="alternate" hreflang={editionMeta.language} href={canonical} />
-		<link
-			rel="alternate"
-			hreflang={editionMeta.language === 'en' ? 'zh' : 'en'}
-			href={SITE.url + editionMeta.alternate}
-		/>
-	</>
 )}
 <link rel="alternate" type="application/rss+xml" title={SITE.title} href="/rss.xml" />
 

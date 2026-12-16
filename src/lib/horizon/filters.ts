@@ -70,24 +70,6 @@ function initDigest() {
 			toggle.focus();
 		}
 	});
-	const alternate = digest.querySelector<HTMLAnchorElement>('[data-other-ids]');
-	const updateLanguageLink = () => {
-		if (!alternate) return;
-		const id = location.hash.slice('#news-'.length);
-		alternate.hash =
-			location.hash.startsWith('#news-') &&
-			alternate.dataset.otherIds?.split(' ').includes(id)
-				? location.hash
-				: '';
-	};
-	updateLanguageLink();
-	window.addEventListener('hashchange', updateLanguageLink);
-	document.addEventListener(
-		'astro:before-swap',
-		() => window.removeEventListener('hashchange', updateLanguageLink),
-		{ once: true },
-	);
-
 	const tagButton = (tag: string, remove = false) => {
 		const button = document.createElement('button');
 		button.type = 'button';
@@ -178,7 +160,6 @@ function initDigest() {
 			for (const tag of selected) url.searchParams.append('tag', tag);
 			url.hash = '';
 			history.replaceState(history.state, '', url);
-			updateLanguageLink();
 		}
 		document.dispatchEvent(new Event('horizon:filter'));
 	}
