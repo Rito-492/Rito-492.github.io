@@ -107,7 +107,7 @@ steps:
 
 - [x] 0. 搬运文章不需要：garden 的 `20_blog/` 已含全部文章且更新（2026-05 核对）；WSL 旧拷贝已备份至 `/tmp/opencode/blog-backup-20261009`
 - [x] 1. WSL 接入：`~/workspace/40_garden` sparse clone + `src/content/blog` 软链接
-- [x] 2. `deploy.yml`：内容 checkout + 搬运步骤、`schedule` 每 2 小时重建（定时 + 手动，已选定）
+- [x] 2. `deploy.yml`：内容 checkout + 搬运步骤、`schedule` 每 4 小时重建（定时 + 手动，已选定）
 - [x] 3. `blog/[id].astro` 草稿过滤（`isPublished`），build 验证通过
 - [x] 4. `.gitignore` 规则改为 `src/content/blog`（无尾斜杠，盖住软链接）
 - [x] 5. **用户操作**：创建 fine-grained PAT（只勾 garden、Contents 只读）→ 配 `BLOG_REPO_TOKEN` secret（2026-10-09 完成）
@@ -117,7 +117,7 @@ steps:
 
 ### 文件变更清单
 
-- `.github/workflows/deploy.yml` — 内容 checkout + 搬运步骤；`schedule` 每 2 小时重建
+- `.github/workflows/deploy.yml` — 内容 checkout + 搬运步骤；`schedule` 每 4 小时重建
 - `.gitignore` — `src/content/blog/` → `src/content/blog`（盖住软链接）
 - `src/pages/blog/[id].astro` — `getStaticPaths` 过滤 `isPublished`
 - `src/content/blog` — 本地为软链接 → `~/workspace/40_garden/20_blog`（不入库）
@@ -408,6 +408,6 @@ with sync_playwright() as p:
 
 推送 `main` → `.github/workflows/deploy.yml` → 构建（`npm ci` + `npm run build`）→ GitHub Pages。构建前从私有 vault 仓库拉取 `20_blog/`（sparse-checkout + 搬运，需 `BLOG_REPO_TOKEN`）。
 
-⚠️ **推送 vault（发新文章）不会触发部署** — `deploy.yml` 只监听网站仓库的 push。已选**定时 + 手动**：`schedule` 每 2 小时自动重建（公共仓库 Actions 免费，上线延迟最多 2 小时），急用时到 Actions 页对 deploy workflow 点 "Run workflow"（`workflow_dispatch` 已配置）。将来想要即时上线可在 vault 加 push workflow 调本站 `workflow_dispatch`（需第二个 token，Actions: Read and write）。
+⚠️ **推送 vault（发新文章）不会触发部署** — `deploy.yml` 只监听网站仓库的 push。已选**定时 + 手动**：`schedule` 每 4 小时自动重建（北京时间从 06:50 起每 4 小时一次，实际触发可能延迟或漏跑），急用时到 Actions 页对 deploy workflow 点 "Run workflow"（`workflow_dispatch` 已配置）。将来想要即时上线可在 vault 加 push workflow 调本站 `workflow_dispatch`（需第二个 token，Actions: Read and write）。
 
 忽略 `tmp/` 和 `.claude/`（临时/本地目录）。

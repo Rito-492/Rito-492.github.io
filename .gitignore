@@ -34,6 +34,9 @@ logs/
 Thumbs.db
 desktop.ini
 
+# 本地运维笔记
+/docs/
+
 # Horizon 公开日报（构建时检出）
 _horizon/
 src/content/horizon

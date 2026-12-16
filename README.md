@@ -138,7 +138,7 @@ const navItems = [
 1. 在 Obsidian（garden 仓库）的 `20_blog/` 下新建 `.md`
 2. Frontmatter 见 [`src/content/README.md`](./src/content/README.md)（字段权威说明）
 3. 设为 `isPublished: true`，推送 garden 仓库
-4. 站点最多 2 小时后自动重建上线；急用去本仓库 Actions 页点 **Run workflow**
+4. 站点每 4 小时计划重建一次，实际时间受 GitHub Actions 调度影响；急用去本仓库 Actions 页点 **Run workflow**
 
 ### 添加项目
 
@@ -196,7 +196,7 @@ import Layout from '../layouts/Layout.astro';
 推送 `main` → GitHub Actions 构建 → GitHub Pages。
 
 构建时从私有 vault 仓库拉取 `20_blog/`（sparse-checkout），需要 `BLOG_REPO_TOKEN`。
-同时从公开的 Horizon 仓库检出 `digest-history` 分支的 `digests/`，归档不可用时恢复上次通过校验的缓存。没有有效缓存则停止部署，保留线上版本。每 2 小时定时重建，同步文章和日报。CI 用 Node 24（`deploy.yml` 的 `setup-node`），与本地推荐版本一致。
+同时从公开的 Horizon 仓库检出 `digest-history` 分支的 `digests/`，归档不可用时恢复上次通过校验的缓存。没有有效缓存则停止部署，保留线上版本。计划在北京时间 06:50、10:50、14:50、18:50、22:50 和次日 02:50 重建，同步文章和日报。CI 用 Node 24（`deploy.yml` 的 `setup-node`），与本地推荐版本一致。
 
 ---
 
