@@ -4,7 +4,7 @@ import { z } from 'astro/zod';
 
 const date = z.iso.date();
 const edition = z.enum(['am', 'pm']).optional();
-const language = z.enum(['zh', 'en']);
+const language = z.literal('zh');
 const link = z
 	.httpUrl()
 	.refine((value) => {
@@ -47,7 +47,6 @@ export const digestSchema = z
 	.refine((d) => new Set(d.items.map((i) => i.id)).size === d.items.length, 'Duplicate news ID');
 
 export type Digest = z.infer<typeof digestSchema>;
-export type Language = Digest['language'];
 
 const indexSchema = z.object({
 	schema_version: z.literal(1),

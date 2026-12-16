@@ -7,7 +7,6 @@ import type { Digest } from '../../lib/horizon/schema';
 
 const months = new Map<string, Digest[]>();
 for (const digest of await archive()) {
-	if (digest.language !== 'zh') continue;
 	const month = digest.date.slice(0, 7);
 	if (!months.has(month)) months.set(month, []);
 	months.get(month)!.push(digest);
@@ -22,7 +21,7 @@ const headings = [...months.keys()].map((month) => ({
 <Layout
 	title="Horizon Archive - Rito-492"
 	hideProfileOnMobile
-	editionMeta={{ canonical: '/horizon/archive/', language: 'zh', rss: '/horizon/rss.xml' }}
+	editionMeta={{ canonical: '/horizon/archive/', rss: '/horizon/rss.xml' }}
 >
 	<div class="section-header">
 		<h1>
@@ -51,7 +50,7 @@ const headings = [...months.keys()].map((month) => ({
 					.join(' · ');
 				return (
 					<div class="day">
-						<a class="day-link" href={editionPath(digest.language, key)}>
+						<a class="day-link" href={editionPath(key)}>
 							<time datetime={date}>
 								{date.slice(5)} {edition?.toUpperCase()}{' '}
 								<span>

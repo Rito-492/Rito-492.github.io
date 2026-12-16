@@ -3,7 +3,6 @@ import { ClientRouter } from 'astro:transitions';
 import { SITE } from '../config';
 
 export interface EditionMeta {
-	language: 'zh' | 'en';
 	canonical: string;
 	rss: string;
 }
@@ -73,7 +72,7 @@ const ogImage = image.startsWith('http') ? image : `${SITE.url}${image}`;
 <meta property="og:title" content={title} />
 <meta property="og:description" content={description} />
 <meta property="og:image" content={ogImage} />
-<meta property="og:locale" content={editionMeta?.language === 'en' ? 'en_US' : 'zh_CN'} />
+<meta property="og:locale" content="zh_CN" />
 
 <!-- Twitter Card -->
 <meta name="twitter:card" content="summary_large_image" />

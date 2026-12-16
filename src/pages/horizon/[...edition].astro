@@ -7,24 +7,17 @@ import Icon from '../../components/Icon.astro';
 import DatePicker from '../../components/horizon/DatePicker.astro';
 import NewsCard from '../../components/horizon/NewsCard.astro';
 import DigestFilters from '../../components/horizon/DigestFilters.astro';
-import {
-	archive,
-	pathsFor,
-	groupsFor,
-	editionPath,
-	issueKey,
-	issueLabel,
-} from '../../lib/horizon/archive';
+import { archive, groupsFor, editionPath, issueKey, issueLabel } from '../../lib/horizon/archive';
 import type { Digest } from '../../lib/horizon/schema';
 
 export async function getStaticPaths() {
 	const editions = await archive();
-	const zh = pathsFor(editions, 'zh');
-	const en = pathsFor(editions, 'en');
-	if (!zh.length) {
-		return [{ params: { edition: undefined }, props: {} }, ...en];
-	}
-	return [...zh, ...en];
+	const issues = editions.map(issueKey);
+	const paths = editions.map((edition, index) => ({
+		params: { edition: issues[index] },
+		props: { edition, issues, previous: issues[index + 1], next: issues[index - 1] },
+	}));
+	return [{ params: { edition: undefined }, props: paths[0]?.props ?? {} }, ...paths];
 }
 interface Props {
 	edition?: Digest;
@@ -33,8 +26,6 @@ interface Props {
 	next?: string;
 }
 const { edition, issues = [], previous, next } = Astro.props;
-const lang = edition?.language ?? 'zh';
-const en = lang === 'en';
 const groups = edition ? groupsFor(edition) : [];
 const headings = groups.map((g) => ({
 	depth: 2,
@@ -43,11 +34,11 @@ const headings = groups.map((g) => ({
 	count: g.items.length,
 }));
 const key = edition && issueKey(edition);
-const canonical = editionPath(lang, key);
+const canonical = editionPath(key);
 
-const rss = editionPath(lang) + 'rss.xml';
+const rss = editionPath() + 'rss.xml';
 const title = key ? 'Horizon · ' + issueLabel(key) : 'Horizon';
-const description = en ? 'Horizon Daily Digest' : 'Horizon 每日资讯';
+const description = 'Horizon 每日资讯';
 const directions = [
 	{ date: previous, label: 'Previous', aria: '上一期' },
 	{ date: next, label: 'Next', aria: '下一期' },
@@ -58,7 +49,7 @@ const directions = [
 	title={title + ' - Rito-492'}
 	description={description}
 	hideProfileOnMobile
-	editionMeta={{ language: lang, canonical, rss }}
+	editionMeta={{ canonical, rss }}
 >
 	<div data-horizon>
 		<h1>
@@ -74,7 +65,7 @@ const directions = [
 							{date ? (
 								<a
 									class="arrow"
-									href={editionPath(lang, date)}
+									href={editionPath(date)}
 									aria-label={aria}
 									title={issueLabel(date)}
 								>
@@ -160,15 +151,13 @@ const directions = [
 		{edition && (
 			<>
 				<p class="note">
-					{en
-						? 'Horizon collects these stories and uses AI to summarize them. Please check the original sources.'
-						: '本页资讯由 Horizon 自动采集并通过 AI 整理，内容仅供参考，请以原始来源为准。'}
+					本页资讯由 Horizon 自动采集并通过 AI 整理，内容仅供参考，请以原始来源为准。
 				</p>
 				<PostShare title={title} />
 				<nav class="pager" aria-label="浏览其他日报">
 					{directions.map(({ date, label }) =>
 						date ? (
-							<a href={editionPath(lang, date)}>
+							<a href={editionPath(date)}>
 								{label} · {issueLabel(date)}
 							</a>
 						) : (

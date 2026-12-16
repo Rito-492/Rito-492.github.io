@@ -27,7 +27,7 @@ git -C ~/workspace/40_garden pull
 
 ## Horizon 每日资讯
 
-`/horizon/` 展示最新中文简报，历史记录见 `/horizon/archive/`，订阅 `/horizon/rss.xml` 保留最近 30 期。旧英文链接和订阅保留历史内容。个人文章仍使用 `/rss.xml`。
+`/horizon/` 展示最新中文简报，历史记录见 `/horizon/archive/`，订阅 `/horizon/rss.xml` 保留最近 30 期。个人文章仍使用 `/rss.xml`。
 
 本地首次预览时，在站点根目录检出公开归档。
 

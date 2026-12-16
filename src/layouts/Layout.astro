@@ -42,7 +42,7 @@ const is404Page = Astro.url.pathname.replace(/\/$/, '').endsWith('/404');
 ---
 
 <!doctype html>
-<html lang={editionMeta?.language === 'en' ? 'en' : 'zh-CN'}>
+<html lang="zh-CN">
 	<head>
 		<SeoHead
 			title={title}

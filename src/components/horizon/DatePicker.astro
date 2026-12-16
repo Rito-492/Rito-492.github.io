@@ -9,13 +9,13 @@ interface Props {
 }
 const { edition, issues } = Astro.props;
 const current = issueKey(edition);
-const base = editionPath(edition.language);
+const base = editionPath();
 const months = [...new Set(issues.map((key) => key.slice(0, 7)))];
 const sameDay = issues.filter((key) => key.startsWith(edition.date));
 ---
 
 <div class="picker" data-issues={issues.join(' ')} data-base={base}>
-	<a href={editionPath(edition.language, current)} aria-label="本期永久链接">
+	<a href={editionPath(current)} aria-label="本期永久链接">
 		<time datetime={edition.date}>{issueLabel(current)}</time>
 	</a>
 	<details hidden>
@@ -37,10 +37,7 @@ const sameDay = issues.filter((key) => key.startsWith(edition.date));
 			<div class="days"></div>
 			<div class="editions">
 				{sameDay.map((key) => (
-					<a
-						href={editionPath(edition.language, key)}
-						aria-current={key === current ? 'page' : undefined}
-					>
+					<a href={editionPath(key)} aria-current={key === current ? 'page' : undefined}>
 						{key === current ? (
 							<>
 								<Icon name="link" size={14} /> Permalink
