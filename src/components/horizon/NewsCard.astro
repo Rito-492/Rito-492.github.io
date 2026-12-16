@@ -31,7 +31,7 @@ const sections = item.sections.filter((s) => s !== lead);
 ---
 
 <article
-	class:list={['news-card', { 'post-card': deep }]}
+	class="news-card post-card"
 	id={id}
 	data-source={item.source_type}
 	data-score={item.score}
@@ -134,6 +134,7 @@ const sections = item.sections.filter((s) => s !== lead);
 		scroll-margin-top: calc(var(--digest-header, 4.5rem) + 4rem);
 		overflow-wrap: anywhere;
 		--lines: 4;
+		padding: 0.85rem 1.25rem;
 	}
 	.news-card[hidden] {
 		display: none;
@@ -142,18 +143,18 @@ const sections = item.sections.filter((s) => s !== lead);
 		outline: 2px solid rgba(var(--color-primary-rgb), 0.45);
 		outline-offset: 4px;
 	}
-	.news-card.post-card {
+	.news-card[data-reading='deep'] {
 		--lines: 10;
 		padding: 1rem 1.25rem;
 	}
 	.news-card h3 {
 		font-size: 1.07rem;
+		font-weight: 700;
 		line-height: 1.55;
 		margin: 0 0 0.25rem;
 	}
-	.news-card.post-card h3 {
+	.news-card[data-reading='deep'] h3 {
 		font-size: 1.2rem;
-		font-weight: 700;
 		margin: 0.5rem 0;
 	}
 	h3 a,
@@ -233,19 +234,20 @@ const sections = item.sections.filter((s) => s !== lead);
 	details[open] .expand :global(svg) {
 		transform: rotate(180deg);
 	}
-	.post-card summary {
+	[data-reading='deep'] summary {
 		display: block;
 	}
-	.post-card .excerpt-text,
+	[data-reading='deep'] .excerpt-text,
 	p {
 		font-size: 1rem;
 		line-height: 1.8;
 	}
-	.post-card .expand {
+	[data-reading='deep'] .expand {
 		margin-top: 0.45rem;
 	}
 	.news-card[data-reading='brief'] {
 		--lines: 2;
+		padding: 0.65rem 1.25rem;
 	}
 	[data-reading='brief'] h3 {
 		font-size: 1rem;
@@ -282,9 +284,12 @@ const sections = item.sections.filter((s) => s !== lead);
 	}
 	@media (max-width: 600px) {
 		.news-card.post-card {
-			padding: 0.9rem;
+			padding-inline: 0.9rem;
 		}
-		.news-card.post-card h3 {
+		.news-card[data-reading='deep'] {
+			padding-block: 0.9rem;
+		}
+		.news-card[data-reading='deep'] h3 {
 			font-size: 1.1rem;
 		}
 		.byline {
