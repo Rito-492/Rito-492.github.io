@@ -3,9 +3,6 @@ name: Deploy to GitHub Pages
 on:
     push:
         branches: [main]
-    schedule:
-        # Asia/Shanghai 06:50、10:50、14:50、18:50、22:50、次日 02:50
-        - cron: '50 2,6,10,14,18,22 * * *'
     workflow_dispatch:
     workflow_call:
         inputs:

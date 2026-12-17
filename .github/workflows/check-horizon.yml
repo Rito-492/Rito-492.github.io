@@ -2,12 +2,6 @@ name: Check Horizon publication
 
 on:
     workflow_dispatch:
-    schedule:
-        # Asia/Shanghai 07:21、19:21。复查在 07:51、19:51。
-        - cron: '21 23 * * *'
-        - cron: '21 11 * * *'
-        - cron: '51 23 * * *'
-        - cron: '51 11 * * *'
 
 permissions:
     contents: read

@@ -196,9 +196,9 @@ import Layout from '../layouts/Layout.astro';
 推送 `main` → GitHub Actions 构建 → GitHub Pages。
 
 构建时从私有 vault 仓库拉取 `20_blog/`（sparse-checkout），需要 `BLOG_REPO_TOKEN`。
-同时从公开的 Horizon 仓库检出 `digest-history` 分支的 `digests/`，归档不可用时恢复上次通过校验的缓存。没有有效缓存则停止部署，保留线上版本。计划在北京时间 06:50、10:50、14:50、18:50、22:50 和次日 02:50 重建，同步文章和日报。CI 用 Node 24（`deploy.yml` 的 `setup-node`），与本地推荐版本一致。
+同时从公开的 Horizon 仓库检出 `digest-history` 分支的 `digests/`，归档不可用时恢复上次通过校验的缓存。没有有效缓存则停止部署，保留线上版本。VPS 在北京时间 02:50、10:50、14:50、22:50 通过 `workflow_dispatch` 触发常规重建，早晚报归档后另行检查更新。CI 用 Node 24（`deploy.yml` 的 `setup-node`），与本地推荐版本一致。
 
-[日报发布检查](.github/workflows/check-horizon.yml) 在北京时间 07:21、07:51、19:21、19:51 比较当期中文归档和线上页面的 canonical。仅当归档齐全且页面落后时复用部署流程，此时必须使用包含当期中文数据的有效快照。若第二次检查仍缺归档，Actions 会报告失败。需要立即检查时可手动运行 **Check Horizon publication**，不会调用模型。
+[日报发布检查](.github/workflows/check-horizon.yml) 由 VPS 触发，比较当期中文归档和线上页面的 canonical。仅当归档齐全且页面落后时复用部署流程，此时必须使用包含当期中文数据的有效快照。缺报重试由 VPS 负责。需要立即检查时可手动运行 **Check Horizon publication**，不会调用模型。
 
 ---
 
