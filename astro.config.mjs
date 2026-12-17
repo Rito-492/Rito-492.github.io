@@ -4,8 +4,12 @@ import { unified } from '@astrojs/markdown-remark';
 import sitemap from '@astrojs/sitemap';
 import remarkObsidianImages from './src/lib/remark-obsidian-images.js';
 
+const site =
+	process.env.BLOG_TARGET === 'vercel' ? 'https://rito-492.top' : 'https://rito-492.github.io';
+
 export default defineConfig({
-	site: 'https://rito-492.github.io',
+	site,
+	vite: { define: { 'import.meta.env.PUBLIC_BLOG_ORIGIN': JSON.stringify(site) } },
 	output: 'static',
 	// Astro 7 默认改用 Sätteri；这里显式保留 unified（remark/rehype）管线，
 	// 因为 Obsidian 插图插件基于 remark AST 改写图片节点。

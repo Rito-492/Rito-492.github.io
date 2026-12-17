@@ -1,4 +1,0 @@
-User-agent: *
-Allow: /
-
-Sitemap: https://rito-492.github.io/sitemap-index.xml
