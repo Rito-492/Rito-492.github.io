@@ -1,6 +1,6 @@
 # Rito-492.github.io
 
-个人博客站点，基于 [Astro](https://astro.build) 7.4 构建，部署到 GitHub Pages。
+个人博客站点，基于 [Astro](https://astro.build) 7.4 构建，部署到 [Vercel](https://rito-492.top/) 和 [GitHub Pages](https://rito-492.github.io/)。
 
 > 工程细节、架构决策、踩坑记录见 **[AGENTS.md](./AGENTS.md)**（开发时的权威参考）。
 > 本文档面向「我想改点东西」的场景，只讲怎么改。
@@ -138,7 +138,7 @@ const navItems = [
 1. 在 Obsidian（garden 仓库）的 `20_blog/` 下新建 `.md`
 2. Frontmatter 见 [`src/content/README.md`](./src/content/README.md)（字段权威说明）
 3. 设为 `isPublished: true`，推送 garden 仓库
-4. 站点每 4 小时计划重建一次，实际时间受 GitHub Actions 调度影响；急用去本仓库 Actions 页点 **Run workflow**
+4. 推送后 VPS 每 5 分钟检查一次内容变化，发布还需等待构建和平台部署。
 
 ### 添加项目
 
@@ -193,12 +193,14 @@ import Layout from '../layouts/Layout.astro';
 
 ## 部署
 
-推送 `main` → GitHub Actions 构建 → GitHub Pages。
+VPS 每 5 分钟检查 `main`、私有文章目录 `20_blog/` 和 Horizon 的 `digest-history:digests/`。内容有变化时，VPS 用 Node.js 24 串行构建两份静态网站。
 
-构建时从私有 vault 仓库拉取 `20_blog/`（sparse-checkout），需要 `BLOG_REPO_TOKEN`。
-同时从公开的 Horizon 仓库检出 `digest-history` 分支的 `digests/`，归档不可用时恢复上次通过校验的缓存。没有有效缓存则停止部署，保留线上版本。VPS 在北京时间 02:50、10:50、14:50、22:50 通过 `workflow_dispatch` 触发常规重建，早晚报归档后另行检查更新。CI 用 Node 24（`deploy.yml` 的 `setup-node`），与本地推荐版本一致。
+| 构建命令                           | 发布分支   | 站点                       |
+| ---------------------------------- | ---------- | -------------------------- |
+| `npm run build`                    | `gh-pages` | https://rito-492.github.io |
+| `BLOG_TARGET=vercel npm run build` | `vercel`   | https://rito-492.top       |
 
-[日报发布检查](.github/workflows/check-horizon.yml) 由 VPS 触发，比较当期中文归档和线上页面的 canonical。仅当归档齐全且页面落后时复用部署流程，此时必须使用包含当期中文数据的有效快照。缺报重试由 VPS 负责。需要立即检查时可手动运行 **Check Horizon publication**，不会调用模型。
+两个产物分支只保留最新快照，手动编辑会被覆盖。GitHub Pages 从 `gh-pages` 根目录发布，Vercel 生产环境跟踪 `vercel`。VPS 在北京时间 06:36 和 18:36 触发 Horizon 的 GitHub Actions，简报归档后请求同步。
 
 ---
 
@@ -211,4 +213,4 @@ import Layout from '../layouts/Layout.astro';
 - **字体**：JetBrains Mono + 霞鹜文楷（当前走 CDN，自托管在待办中）
 - **评论**：Giscus（GitHub Discussions）
 - **统计**：GoatCounter
-- **部署**：GitHub Pages + GitHub Actions
+- **部署**：VPS 构建，GitHub Pages 和 Vercel 托管

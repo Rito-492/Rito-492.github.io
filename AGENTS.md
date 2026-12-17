@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Astro 7.4 静态站点（个人博客，部署到 GitHub Pages；单包仓库，非 monorepo）。内容 = Markdown 集合；样式 = 组件内 scoped CSS + CSS 自定义属性。网页设计开源，博客文章存放在私有 Obsidian vault 仓库的 `20_blog/` 子目录，构建时拉取。
+Astro 7.4 静态站点（个人博客，部署到 GitHub Pages 和 Vercel；单包仓库，非 monorepo）。内容 = Markdown 集合；样式 = 组件内 scoped CSS + CSS 自定义属性。网页设计开源，博客文章存放在私有 Obsidian vault 仓库的 `20_blog/` 子目录，构建时拉取。
 
 ## 命令
 
@@ -11,14 +11,14 @@ Astro 7.4 静态站点（个人博客，部署到 GitHub Pages；单包仓库，
 | `npm run preview` | 本地预览生产构建                         |
 | `npm run format`  | Prettier 格式化全部代码                  |
 
-- **格式化用 Prettier**（`.prettierrc.json`：tab 缩进 / 单引号 / `embeddedLanguageFormatting: off`，配合 `.editorconfig`）；**无 typecheck / lint / test 工具**。验证手段是 `npm run build` + `npm run format` 后 `prettier --check .` 干净。Node 要求 `>=22.23.4`（engines 字段）；CI 用 24，本地推荐 24。
+- **格式化用 Prettier**（`.prettierrc.json`：tab 缩进 / 单引号 / `embeddedLanguageFormatting: off`，配合 `.editorconfig`）；**无 typecheck / lint / test 工具**。验证手段是 `npm run build` + `npm run format` 后 `prettier --check .` 干净。Node 要求 `>=22.23.4`（engines 字段）；VPS 用 24，本地推荐 24。
 
 ## 架构
 
 - **框架**：Astro 7.4.x（TypeScript）
 - **Markdown**：显式使用 `unified` 处理器（`@astrojs/markdown-remark` 的 `unified()`，该包因此是直接依赖）——Astro 7 默认改用 Sätteri，这里保留 remark/rehype 管线，因为 `remarkObsidianImages` 插件基于 remark AST 改写图片节点（见「文章插图」）
 - **HTML 压缩**：`compressHTML: true` 显式声明，沿用 Astro 6 的无损空白压缩（保留渲染所需空白）；Astro 7 默认是 `'jsx'`（React 式空白规则），跨行内联元素间的空格可能被裁掉
-- **输出**：静态站点，GitHub Actions 部署到 GitHub Pages（`.github/workflows/deploy.yml`）
+- **输出**：静态站点，VPS 构建后分别发布到 GitHub Pages 和 Vercel
 - **内容**：Astro Content Collections，`glob` loader
 - **样式**：`.astro` 内 scoped CSS + 全局样式表（CSS 自定义属性）
 - **字体**：JetBrains Mono（代码）+ LXGW WenKai（正文）
@@ -28,11 +28,11 @@ Astro 7.4 静态站点（个人博客，部署到 GitHub Pages；单包仓库，
 
 ## 博客内容解耦（网页开源 / 内容私有）
 
-博客写作和网页代码分离：网页代码开源（本仓库），博客文章存放在私有仓库（Obsidian 库，位于 Windows 主机）的 `blog/` 子目录。网站仓库运行在 WSL 中。
+博客写作和网页代码分离：网页代码开源（本仓库），博客文章存放在私有仓库（Obsidian 库，位于 Windows 主机）的 `20_blog/` 子目录。网站仓库运行在 WSL 中。
 
-### 方案：CI 构建时拉取（已选定）
+### 生产与本地内容来源
 
-开源仓库不含任何内容数据；构建时从私有 vault 仓库拉取 `20_blog/`。**本地接入形态：sparse clone（模拟 CI 的取数方式）**——预览前用 git 把最新内容拉下来，不用软链接、不跨文件系统。
+VPS 只导出私有 vault 的 `20_blog/` 到构建工作区。本地用稀疏检出和软链接预览。
 
 ```
 garden (私有 vault = Obsidian 库，Windows 主机，平时在这里写作；WSL 中 sparse clone 于 ~/workspace/40_garden）
@@ -58,7 +58,7 @@ git clone --sparse git@github.com:Rito-492/garden.git ~/workspace/40_garden
 git -C ~/workspace/40_garden sparse-checkout set 20_blog
 ln -s ~/workspace/40_garden/20_blog src/content/blog
 
-# 预览前同步内容（模拟 CI 取数）
+# 预览前同步内容（同步本地文章）
 git -C ~/workspace/40_garden pull
 # 若 SSH 拉取卡住（国内到 GitHub 不稳），改走 HTTPS（本机 credential store 已配置）：
 git -C ~/workspace/40_garden pull https://github.com/Rito-492/garden.git main
@@ -66,62 +66,6 @@ git -C ~/workspace/40_garden pull https://github.com/Rito-492/garden.git main
 # 写作在 Windows 的 Obsidian（vault）里进行，提交推送也在 vault 里。
 # 只有改网页代码才 push 本仓库
 ```
-
-### CI 构建
-
-`.github/workflows/deploy.yml` build job 的步骤（内容先拉到 `_garden` 再搬进 `src/content/blog`，与本地软链接的最终结构一致）：
-
-```yaml
-steps:
-    - name: Checkout site
-      uses: actions/checkout@v7
-
-    - name: Checkout blog content (private vault)
-      uses: actions/checkout@v7
-      with:
-          repository: Rito-492/garden
-          path: _garden
-          sparse-checkout: 20_blog # 只拉 20_blog/，vault 其余内容不进 CI
-          token: ${{ secrets.BLOG_REPO_TOKEN }}
-
-    - name: Move content into place
-      run: mv _garden/20_blog src/content/blog
-
-    - name: Setup Node
-      uses: actions/setup-node@v7
-      with:
-          node-version: '24'
-
-    - name: Install dependencies
-      run: npm ci
-
-    - name: Build
-      run: npm run build
-```
-
-### GitHub 配置
-
-创建 fine-grained PAT：Repository access **只选**私有 vault 仓库，Permissions → Contents → **Read-only**；添加到本仓库 `Settings > Secrets and variables > Actions`，命名为 `BLOG_REPO_TOKEN`。
-
-### 迁移步骤（一次性）
-
-- [x] 0. 搬运文章不需要：garden 的 `20_blog/` 已含全部文章且更新（2026-05 核对）；WSL 旧拷贝已备份至 `/tmp/opencode/blog-backup-20261009`
-- [x] 1. WSL 接入：`~/workspace/40_garden` sparse clone + `src/content/blog` 软链接
-- [x] 2. `deploy.yml`：内容 checkout + 搬运步骤、`schedule` 每 4 小时重建（定时 + 手动，已选定）
-- [x] 3. `blog/[id].astro` 草稿过滤（`isPublished`），build 验证通过
-- [x] 4. `.gitignore` 规则改为 `src/content/blog`（无尾斜杠，盖住软链接）
-- [x] 5. **用户操作**：创建 fine-grained PAT（只勾 garden、Contents 只读）→ 配 `BLOG_REPO_TOKEN` secret（2026-10-09 完成）
-- [x] 6. `git push`（2026-10-09 完成，workflow 运行成功，线上已有文章）
-
-> 状态（2026-10-09）：**迁移完成**。workflow 成功、线上站点已带文章、草稿不进产物。
-
-### 文件变更清单
-
-- `.github/workflows/deploy.yml` — 内容 checkout + 搬运步骤；`schedule` 每 4 小时重建
-- `.gitignore` — `src/content/blog/` → `src/content/blog`（盖住软链接）
-- `src/pages/blog/[id].astro` — `getStaticPaths` 过滤 `isPublished`
-- `src/content/blog` — 本地为软链接 → `~/workspace/40_garden/20_blog`（不入库）
-- `src/content.config.ts` — **无需改动**（base 仍为 `./src/content/blog`）
 
 ### 已知遗留
 
@@ -139,7 +83,7 @@ src/
 │   ├── date.ts                 # parseDate / formatDate —— schema 与页面共用
 │   └── remark-obsidian-images.js # Obsidian 插图写法 → Astro 图片管线（构建时转换）
 ├── content/
-│   ├── blog/                   # 软链接 → ~/workspace/40_garden/20_blog（仅本地；CI 构建时拉取/搬运）
+│   ├── blog/                   # 软链接 → ~/workspace/40_garden/20_blog（仅本地；VPS 构建时导出）
 │   │   ├── assets/             # 文章插图（按文章子目录组织）
 │   │   └── *.md                # 实际文章（来自 vault 的 20_blog/）
 │   ├── projects/               # Project showcase (Markdown，保留在本仓库)
@@ -286,7 +230,7 @@ draft: false
 
 补充（以 `src/content.config.ts` + 各集合 `_template.md` 为准，`src/content/README.md` 是面向写作的字段说明）：
 
-- `blog` 集合的 `base` 是 `./src/content/blog`（经软链接解析到 `~/workspace/40_garden/20_blog`，CI 里是搬运后的同名目录）；`projects` 是 `./src/content/projects`。
+- `blog` 集合的 `base` 是 `./src/content/blog`（经软链接解析到 `~/workspace/40_garden/20_blog`，VPS 构建中是搬运后的同名目录）；`projects` 是 `./src/content/projects`。
 - `blog` 和 `projects` 都用 `glob('**/*.md')` 加载器。**下划线开头的文件不会被忽略** — `_template.md` 会真实构建出 `/blog/_template` 页面（只是因为其 frontmatter 是 `isPublished: false` 才不出现在列表里）。
 - 博客可见性：列表页/首页/`blog/[id].astro` 全部过滤 `isPublished: true`（2026-10-09 起），草稿不进产物。
 - 项目用 `draft` — 字段名和博客的 `isPublished` 不一致。
@@ -330,7 +274,7 @@ CSS 自定义属性定义在 `src/styles/variables.css`：
     - 标准相对路径 `![](assets/…)` → 原样放行
     - `##标题` 锚点 → 改写为 `#标题`
 - `![[图.jpg|400]]` 的数字宽度参数暂不支持；找不到图片时构建告警并原样保留文字
-- CI 零改动（sparse-checkout 递归含 assets）；本地 dev 实测可用（无需 fs.allow）
+- VPS 导出文章目录时包含 assets；本地 dev 实测可用（无需 fs.allow）
 - 大图注意：原图进 git 历史（Astro 只优化产物、不减仓库），建议插图前压缩（长边 ~2000px）
 
 ## 页面前端（View Transitions / 交互）
@@ -406,8 +350,8 @@ with sync_playwright() as p:
 
 ## 部署
 
-推送 `main` → `.github/workflows/deploy.yml` → 构建（`npm ci` + `npm run build`）→ GitHub Pages。构建前从私有 vault 仓库拉取 `20_blog/`（sparse-checkout + 搬运，需 `BLOG_REPO_TOKEN`）。
+在 `main` 开发。VPS 每 5 分钟检查源码、文章目录和简报数据，串行执行 `npm run build` 和 `BLOG_TARGET=vercel npm run build`。站点地址由 `astro.config.mjs` 决定。GitHub Pages 从 `gh-pages` 根目录发布，Vercel 生产分支为 `vercel`。两个产物分支由 VPS 自动覆盖，仅保留一个提交。不要手动编辑产物分支。
 
-⚠️ **推送 vault（发新文章）不会触发部署** — `deploy.yml` 只监听网站仓库的 push。已选**定时 + 手动**：`schedule` 每 4 小时自动重建（北京时间从 06:50 起每 4 小时一次，实际触发可能延迟或漏跑），急用时到 Actions 页对 deploy workflow 点 "Run workflow"（`workflow_dispatch` 已配置）。将来想要即时上线可在 vault 加 push workflow 调本站 `workflow_dispatch`（需第二个 token，Actions: Read and write）。
+Horizon 的 GitHub Actions 继续生成简报。博客构建与上线检查由 VPS 上的 `rito-blog-publisher` 和 `rito-blog-sync` 用户级服务执行。本地运维文档保存在忽略的 `docs/` 下。
 
 忽略 `tmp/` 和 `.claude/`（临时/本地目录）。
