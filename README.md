@@ -138,7 +138,7 @@ const navItems = [
 1. 在 Obsidian（garden 仓库）的 `20_blog/` 下新建 `.md`
 2. Frontmatter 见 [`src/content/README.md`](./src/content/README.md)（字段权威说明）
 3. 设为 `isPublished: true`，推送 garden 仓库
-4. 推送后随下一期早报或晚报发布，需要提前上线时可手动触发 VPS 同步。
+4. VPS 每 5 分钟检查一次文章目录，内容有变化时构建并发布。
 
 ### 添加项目
 
@@ -193,7 +193,7 @@ import Layout from '../layouts/Layout.astro';
 
 ## 部署
 
-每天早晚报归档后，VPS 各同步一次 `main`、私有文章目录 `20_blog/` 和 Horizon 的 `digest-history:digests/`。内容有变化时，VPS 用 Node.js 24 串行构建两份静态网站。
+VPS 每 5 分钟只检查 `main` 和私有文章目录 `20_blog/`，更新时复用已验证的简报。早晚报归档后单独同步 Horizon 的 `digest-history:digests/`。内容有变化时，VPS 用 Node.js 24 串行构建两份静态网站。
 
 | 构建命令                           | 发布分支   | 站点                       |
 | ---------------------------------- | ---------- | -------------------------- |

@@ -350,8 +350,8 @@ with sync_playwright() as p:
 
 ## 部署
 
-在 `main` 开发。VPS 在每天早晚报归档后各同步一次源码、文章目录和简报数据，串行执行 `npm run build` 和 `BLOG_TARGET=vercel npm run build`。站点地址由 `astro.config.mjs` 决定。GitHub Pages 从 `gh-pages` 根目录发布，Vercel 生产分支为 `vercel`。两个产物分支由 VPS 自动覆盖，仅保留一个提交。不要手动编辑产物分支。
+在 `main` 开发。VPS 每 5 分钟只检查源码和 `20_blog/` 的变化，早晚报归档后另行同步简报。构建时串行执行 `npm run build` 和 `BLOG_TARGET=vercel npm run build`。站点地址由 `astro.config.mjs` 决定。GitHub Pages 从 `gh-pages` 根目录发布，Vercel 生产分支为 `vercel`。两个产物分支由 VPS 自动覆盖，仅保留一个提交。不要手动编辑产物分支。
 
-Horizon 的 GitHub Actions 继续生成简报。博客构建与上线检查由 VPS 上的 `rito-blog-publisher` 和 `rito-blog-sync` 用户级服务执行。本地运维文档保存在忽略的 `docs/` 下。
+Horizon 的 GitHub Actions 继续生成简报。博客构建与上线检查由 VPS 上的 `rito-blog-publisher`、`rito-blog-content` 和 `rito-blog-sync` 用户级服务执行。本地运维文档保存在忽略的 `docs/` 下。
 
 忽略 `tmp/` 和 `.claude/`（临时/本地目录）。
