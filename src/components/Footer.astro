@@ -1,6 +1,10 @@
 ---
 import Icon from './Icon.astro';
 import { LICENSE, SITE } from '../config';
+
+const host = import.meta.env.PUBLIC_IS_VERCEL
+	? { name: 'Vercel', url: 'https://vercel.com' }
+	: { name: 'GitHub Pages', url: 'https://pages.github.com' };
 ---
 
 <footer>
@@ -8,8 +12,11 @@ import { LICENSE, SITE } from '../config';
 		© {new Date().getFullYear()} {SITE.author} · Powered by
 		<a href="https://astro.build" target="_blank" rel="noopener noreferrer">
 			Astro
-		</a>{' '}
-		& GitHub Pages
+		</a>
+		{' & '}
+		<a href={host.url} target="_blank" rel="noopener noreferrer">
+			{host.name}
+		</a>
 	</p>
 	<p class="footer-links">
 		<a href="/rss.xml" title="RSS 订阅" aria-label="RSS 订阅">
