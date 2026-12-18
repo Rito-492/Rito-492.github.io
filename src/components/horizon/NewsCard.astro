@@ -10,10 +10,14 @@ interface Props {
 const { item, canonical } = Astro.props;
 const id = 'news-' + item.id;
 const deep = item.reading === 'deep';
+const showByline = deep || item.reading === 'focus';
 
 const channel = sourceLabel(item.source_type);
 const source = item.source && item.source !== 'unknown' ? item.source : '';
-const byline = item.source_type === 'rss' && source ? source : channel;
+const compactSource = item.source_type === 'rss' && source ? source : channel;
+const byline = [
+	...new Set([channel, source, item.author].filter((name) => name && name !== 'unknown')),
+].join(' · ');
 const published = new Intl.DateTimeFormat('sv-SE', {
 	timeZone: 'Asia/Shanghai',
 	year: 'numeric',
@@ -37,21 +41,7 @@ const sections = item.sections.filter((s) => s !== lead);
 	data-score={item.score}
 	data-reading={item.reading}
 >
-	{deep && (
-		<div class="byline">
-			<strong>Deep</strong> {byline} ·{' '}
-			<time datetime={item.published_at} title="北京时间">
-				{published}
-			</time>
-			{item.url && (
-				<a class="original" href={item.url} {...external}>
-					Original <Icon name="arrow-up-right" size={15} />
-				</a>
-			)}
-		</div>
-	)}
 	<h3>
-		{item.reading === 'focus' && <strong>Focus</strong>}
 		{item.url ? (
 			<a href={item.url} {...external}>
 				{item.title}
@@ -59,8 +49,24 @@ const sections = item.sections.filter((s) => s !== lead);
 		) : (
 			item.title
 		)}
-		{!deep && <small>{byline}</small>}
+		{!showByline && <small>{compactSource}</small>}
 	</h3>
+	{showByline && (
+		<div class="byline">
+			<strong>{item.reading}</strong>
+			<span>{byline}</span>
+			<div class="published">
+				<time datetime={item.published_at} title="北京时间">
+					{published}
+				</time>
+				{deep && item.url && (
+					<a class="original" aria-label="阅读原文" href={item.url} {...external}>
+						<span>Original</span> <Icon name="arrow-up-right" size={15} />
+					</a>
+				)}
+			</div>
+		</div>
+	)}
 	<details>
 		<summary>
 			{summary && (
@@ -99,9 +105,9 @@ const sections = item.sections.filter((s) => s !== lead);
 			</section>
 		)}
 		<div class="meta">
-			{source && source !== byline && <span>{source}</span>}
-			{channel !== byline && <span>{channel}</span>}
-			{!deep && (
+			{!showByline && source && source !== compactSource && <span>{source}</span>}
+			{!showByline && channel !== compactSource && <span>{channel}</span>}
+			{!showByline && (
 				<time datetime={item.published_at} title="北京时间">
 					{published}
 				</time>
@@ -155,7 +161,6 @@ const sections = item.sections.filter((s) => s !== lead);
 	}
 	.news-card[data-reading='deep'] h3 {
 		font-size: 1.2rem;
-		margin: 0.5rem 0;
 	}
 	h3 a,
 	.byline a,
@@ -172,7 +177,7 @@ const sections = item.sections.filter((s) => s !== lead);
 	strong {
 		font: 600 0.74rem var(--font-mono);
 		text-transform: uppercase;
-		margin-right: 0.55rem;
+		margin-right: 0.15rem;
 	}
 	small,
 	.byline,
@@ -196,6 +201,18 @@ const sections = item.sections.filter((s) => s !== lead);
 		align-items: center;
 		flex-wrap: wrap;
 		gap: 0.25rem;
+	}
+	.byline {
+		gap: 0.2rem 0.55rem;
+		line-height: 1.55;
+		margin-bottom: 0.5rem;
+	}
+	.published {
+		display: flex;
+		align-items: center;
+		flex: 1;
+		gap: 0.4rem;
+		white-space: nowrap;
 	}
 	.original {
 		margin-left: auto;
@@ -292,7 +309,11 @@ const sections = item.sections.filter((s) => s !== lead);
 		.news-card[data-reading='deep'] h3 {
 			font-size: 1.1rem;
 		}
+		.original span {
+			display: none;
+		}
 		.byline {
+			column-gap: 0.4rem;
 			font-size: 0.74rem;
 		}
 	}

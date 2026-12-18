@@ -28,6 +28,7 @@ const item = z.object({
 	tags: z.array(z.string()).default([]),
 	source_type: z.string().min(1),
 	source: z.string().default(''),
+	author: z.string().trim().nullish(),
 	published_at: z.iso.datetime({ offset: true }),
 	url: link.default(null),
 	discussion_url: link.default(null),

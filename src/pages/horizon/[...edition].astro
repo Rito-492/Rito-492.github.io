@@ -41,8 +41,8 @@ const rss = editionPath() + 'rss.xml';
 const title = key ? 'Horizon · ' + issueLabel(key) : 'Horizon';
 const description = 'Horizon 每日资讯';
 const directions = [
-	{ date: previous, label: 'Previous', aria: '上一期' },
-	{ date: next, label: 'Next', aria: '下一期' },
+	{ date: previous, aria: '上一期' },
+	{ date: next, aria: '下一期' },
 ];
 ---
 
@@ -181,17 +181,6 @@ const directions = [
 					本页资讯由 Horizon 自动采集并通过 AI 整理，内容仅供参考，请以原始来源为准。
 				</p>
 				<PostShare title={title} />
-				<nav class="pager" aria-label="浏览其他日报">
-					{directions.map(({ date, label }) =>
-						date ? (
-							<a href={editionPath(date)}>
-								{label} · {issueLabel(date)}
-							</a>
-						) : (
-							<span></span>
-						),
-					)}
-				</nav>
 			</>
 		)}
 	</div>
@@ -273,13 +262,11 @@ const directions = [
 	.dates,
 	.tools,
 	.tools a,
-	.arrow,
-	.pager {
+	.arrow {
 		display: flex;
 		align-items: center;
 	}
-	.toolbar,
-	.pager {
+	.toolbar {
 		justify-content: space-between;
 		gap: 0.65rem;
 		flex-wrap: wrap;
@@ -290,8 +277,7 @@ const directions = [
 		margin: 0;
 	}
 	h1 :global(svg),
-	.tools,
-	.pager {
+	.tools {
 		color: var(--color-primary);
 	}
 	a {
@@ -373,9 +359,6 @@ const directions = [
 		font-size: 0.82rem;
 		color: var(--color-text-muted);
 		line-height: 1.7;
-	}
-	.pager {
-		font-size: 0.85rem;
 	}
 	[data-horizon] {
 		max-width: var(--content-width);
