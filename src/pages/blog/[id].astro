@@ -241,6 +241,59 @@ const jsonLd = {
 		margin-bottom: 1.5rem;
 	}
 
+	.post-content :global(table) {
+		display: block;
+		width: fit-content;
+		max-width: 100%;
+		overflow-x: auto;
+		margin: 1.5rem auto;
+		border: 1px solid var(--color-border);
+		box-sizing: border-box;
+		background: var(--color-card);
+		border-radius: var(--radius-lg);
+		border-spacing: 0;
+		font-size: 0.94em;
+		line-height: 1.6;
+	}
+
+	.post-content :global(th),
+	.post-content :global(td) {
+		padding: 0.65em clamp(0.55em, 2vw, 1.1em);
+		min-width: 4em;
+		text-wrap: balance;
+	}
+
+	.post-content :global(th) {
+		background: rgba(var(--color-primary-rgb), 0.06);
+		border-bottom: 1px solid rgba(var(--color-primary-rgb), 0.3);
+		white-space: nowrap;
+	}
+
+	.post-content :global(thead th::before) {
+		content: '#' / '';
+		color: var(--color-primary);
+		font-family: var(--font-mono);
+		margin-right: 0.4em;
+	}
+
+	.post-content :global(th:not([align])) {
+		text-align: left;
+	}
+
+	.post-content :global(tbody tr + tr td) {
+		border-top: 1px dashed var(--color-border);
+	}
+
+	@media (hover: hover) {
+		.post-content :global(tbody tr:hover) {
+			background: rgba(var(--color-primary-rgb), 0.08);
+		}
+
+		.post-content :global(tbody tr:hover > :first-child) {
+			box-shadow: inset 3px 0 var(--color-primary);
+		}
+	}
+
 	.post-content :global(h2),
 	.post-content :global(h3) {
 		scroll-margin-top: 5rem;
