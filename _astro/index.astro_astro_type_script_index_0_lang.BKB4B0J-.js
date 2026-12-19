@@ -1,0 +1,1 @@
+import{t as e}from"./config.CJnR61Sq.js";function t(){let t=document.getElementById(`visitCount`);t&&fetch(`https://${e.code}.goatcounter.com/counter/TOTAL.json`).then(e=>e.ok?e.json():Promise.reject(Error(String(e.status)))).then(e=>{typeof e.count==`string`&&(t.textContent=e.count)}).catch(()=>{})}document.addEventListener(`astro:page-load`,t);
