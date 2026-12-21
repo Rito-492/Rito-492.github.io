@@ -4,8 +4,8 @@
 
 ## 修改边界
 
-- 在 `main` 修改源码。不要手改 `gh-pages`、`vercel`、`dist/` 或 `.astro/`。
-- `src/content/blog` 指向私有仓库。只允许 `20_blog/` 进入构建，禁止提交文章、插图或软链接。保留 `.gitignore` 中无尾斜杠的规则，避免漏掉软链接。
+- 在源码分支修改文件。不要手改发布分支（`gh-pages`、`vercel`）或生成目录（`dist/`、`.astro/`）。
+- `src/content/blog` 只接入用于发布的文章子目录。禁止提交文章、插图或软链接。保留 `.gitignore` 中无尾斜杠的规则，避免漏掉软链接。
 - 不要提交本地简报归档、运维文档或临时文件。修改 Horizon 加载逻辑时，保留 `index.json` 白名单和 [归档校验](./src/lib/horizon/schema.ts)。
 - 首页、列表、文章路由、统计和 RSS 只读取 `isPublished: true` 的文章。项目按 `!draft` 筛选。修改字段时同步 [集合定义](./src/content.config.ts)、写作说明和相关模板。
 - 保留 `unified` 的 Obsidian 图片转换和 `compressHTML: true` 的行内空白行为。改渲染管线时检查文章插图及全文 RSS 中的绝对链接。
@@ -25,9 +25,6 @@
 
 **改动 UI 必须逐张查看构建产物截图，确认后再交付。**
 
-1. 构建后以后台任务运行 `python3 -m http.server 8877 --directory dist`。
-2. 用 `/home/r1t0/miniconda3/envs/toolkit/bin/python` 运行临时 Playwright 脚本（放在 `/tmp/opencode/`）。本机已有 Chromium，启动时传入库路径。
-    ```python
-    browser = p.chromium.launch(env={'LD_LIBRARY_PATH': '/home/r1t0/miniconda3/envs/toolkit/lib'})
-    ```
-3. 截取受影响页面及首页、博客列表、文章页的桌面和移动视图。用 1440px 检查三栏、390px 检查手机，涉及断点时补查 1280px。发现问题后修改、重建并复查。
+1. 运行 `npm run preview`，使用终端输出的本地地址预览构建产物。
+2. 使用 Playwright 和 Chromium 截取受影响页面及首页、博客列表、文章页。临时脚本和截图放在仓库外。
+3. 用 1440px 检查三栏布局，390px 检查手机布局，涉及断点时补查 1280px。逐张查看截图，发现问题后修改、重建并复查。
