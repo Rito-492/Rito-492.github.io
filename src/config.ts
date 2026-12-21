@@ -7,7 +7,6 @@ export const SITE = {
 	url: import.meta.env.PUBLIC_BLOG_ORIGIN,
 	repo: 'https://github.com/Rito-492/Rito-492.github.io',
 	author: 'Rito-492',
-	bio: '世界很大，开心第一。',
 	avatar: '/avatar.jpg',
 } as const;
 

@@ -9,7 +9,6 @@ import SocialLinks from './SocialLinks.astro';
 	</div>
 	<div class="profile-text">
 		<h2 class="name">{SITE.author}</h2>
-		<p class="bio">{SITE.bio}</p>
 		<SocialLinks variant="stack" center includeRss />
 	</div>
 </div>
@@ -44,13 +43,6 @@ import SocialLinks from './SocialLinks.astro';
 		margin-bottom: 0.35rem;
 	}
 
-	.bio {
-		color: var(--color-text-muted);
-		font-size: 0.85rem;
-		margin-bottom: 1.25rem;
-		line-height: 1.6;
-	}
-
 	/* 窄屏：左栏落回正文上方，身份卡变为紧凑横排 */
 	@media (max-width: 1320px) {
 		.profile-card {
@@ -69,11 +61,6 @@ import SocialLinks from './SocialLinks.astro';
 		.name {
 			font-size: 1.05rem;
 			margin-bottom: 0.15rem;
-		}
-
-		.bio {
-			font-size: 0.82rem;
-			margin-bottom: 0.4rem;
 		}
 	}
 </style>
