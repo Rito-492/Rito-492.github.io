@@ -5,11 +5,18 @@ import { z } from 'astro/zod';
 const date = z.iso.date();
 const edition = z.enum(['am', 'pm']).optional();
 const language = z.literal('zh');
+const httpUrl = z.httpUrl();
 const link = z
-	.httpUrl()
-	.refine((value) => {
-		const url = new URL(value);
-		return !url.username && !url.password;
+	.string()
+	.transform((value) => {
+		const result = httpUrl.safeParse(value);
+		if (result.success) {
+			const url = new URL(result.data);
+			if (!url.username && !url.password) return result.data;
+		}
+		// 不输出原始链接，避免把凭据或查询参数写入日志。
+		console.warn('[Horizon] 已忽略无效或含凭据的新闻链接');
+		return null;
 	})
 	.nullable();
 
