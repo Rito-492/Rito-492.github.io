@@ -12,8 +12,7 @@ src/content/
     └── 你的项目.md
 ```
 
-> 博客文章实际存放在私有 Obsidian 库（garden）的 `20_blog/`，本地开发通过软链接接入，
-> CI 构建时自动拉取。详见根目录 `AGENTS.md`「博客内容解耦」。
+本地预览见 [接入可选内容](../../README.md#接入可选内容)，上线流程见 [构建与发布](../../README.md#构建与发布)。
 
 ---
 
@@ -93,11 +92,3 @@ draft: false
 
 详细内容...
 ```
-
----
-
-## 工作流程
-
-1. **博客**：在 Obsidian（garden）里从 `01_template/20_blog.md` 模板新建 → 写作（插图见上「图片」）→ `isPublished: true` → push garden 仓库 → 最多 2 小时后定时构建自动上线（急用：本仓库 Actions 页手动 Run workflow）
-2. **项目**：复制 `projects/_template.md` → 填 Frontmatter → 写正文 → push 本仓库
-3. **本地预览**：`git -C ~/workspace/40_garden pull && npm run dev`
