@@ -214,3 +214,7 @@ VPS 每 10 分钟只检查 `main` 和私有文章目录 `20_blog/`，更新时�
 - **评论**：Giscus（GitHub Discussions）
 - **统计**：GoatCounter
 - **部署**：VPS 构建，GitHub Pages 和 Vercel 托管
+
+## 许可
+
+本仓库的自有代码采用 [MIT + NO CLAUDE License（MITNC-1.0）](./LICENSE)。除特别注明外，本站原创文字与设计采用 [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh-Hans)。第三方代码和资源遵循各自的许可。
