@@ -5,9 +5,9 @@
 	width: var(--rail-width);
 	box-sizing: border-box;
 	position: sticky;
-	top: 5rem;
+	top: 6.5rem;
 	height: fit-content;
-	max-height: calc(100vh - 7rem);
+	max-height: calc(100vh - 8.5rem);
 	overflow-y: auto;
 	padding: 1.25rem 0.75rem 1.25rem 0;
 	/* 默认隐藏滚动条，避免与内容争视觉 */

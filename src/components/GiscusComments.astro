@@ -46,6 +46,10 @@ const config = { repo, repoId, category, categoryId, mapping, reactionsEnabled, 
 			return matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
 		}
 
+		function toGiscusTheme(theme: string) {
+			return theme === 'dark' ? 'dark_dimmed' : theme;
+		}
+
 		function loadGiscus() {
 			const script = document.createElement('script');
 			script.src = 'https://giscus.app/client.js';
@@ -58,7 +62,7 @@ const config = { repo, repoId, category, categoryId, mapping, reactionsEnabled, 
 			script.setAttribute('data-reactions-enabled', cfg.reactionsEnabled);
 			script.setAttribute('data-emit-metadata', '0');
 			script.setAttribute('data-input-position', 'top');
-			script.setAttribute('data-theme', cfg.theme || resolvedTheme());
+			script.setAttribute('data-theme', cfg.theme || toGiscusTheme(resolvedTheme()));
 			script.setAttribute('data-lang', cfg.lang);
 			script.crossOrigin = 'anonymous';
 			script.async = true;
@@ -90,7 +94,10 @@ const config = { repo, repoId, category, categoryId, mapping, reactionsEnabled, 
 		const frame = document.querySelector('iframe.giscus-frame');
 		const theme = (e as CustomEvent<{ theme: string }>).detail?.theme;
 		if (frame && frame.contentWindow && theme) {
-			frame.contentWindow.postMessage({ giscus: { setConfig: { theme } } }, 'https://giscus.app');
+			frame.contentWindow.postMessage(
+				{ giscus: { setConfig: { theme: theme === 'dark' ? 'dark_dimmed' : theme } } },
+				'https://giscus.app',
+			);
 		}
 	});
 

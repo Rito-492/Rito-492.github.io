@@ -14,7 +14,7 @@
 	width: var(--rail-width);
 	box-sizing: border-box;
 	position: sticky;
-	top: 5rem;
+	top: 6.5rem;
 	height: fit-content;
 }
 

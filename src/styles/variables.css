@@ -1,17 +1,20 @@
 /* 颜色变量 */
 :root {
 	--color-bg: #f8f8f6;
-	--color-text: #1e293b;
-	--color-text-muted: #64748b;
-	--color-primary: #0891b2;
+	--color-bg-rgb: 248, 248, 246;
+	--color-text: #1f1e1c;
+	--color-text-muted: #6e6b65;
+	--color-primary: #262522;
 	/* 主色的 RGB 分量：所有半透明主色底色统一写 rgba(var(--color-primary-rgb), α)，
-	   暗色模式自动跟随提亮后的主色，避免硬编码 rgba(8,145,178,…) 造成偏色 */
-	--color-primary-rgb: 8, 145, 178;
-	--color-primary-hover: #0e7490;
+	   暗色模式自动跟随提亮后的主色，避免硬编码 rgb 值造成偏色 */
+	--color-primary-rgb: 38, 37, 34;
+	--color-primary-hover: #4a4843;
+	--color-primary-contrast: #ffffff;
 	--color-border: #e0ded6;
 	--color-card: #ffffff;
-	--color-nav-bg: rgba(255, 255, 255, 0.85);
-	--color-shadow: rgba(0, 0, 0, 0.06);
+	--color-shadow: rgba(31, 30, 28, 0.06);
+	--color-code-bg: #242321;
+	--color-code-border: rgba(31, 30, 28, 0.12);
 }
 
 /* 暗色调色板：
@@ -21,30 +24,36 @@
    切换逻辑见 components/ThemeToggle.astro（localStorage['theme'] 持久化） */
 @media (prefers-color-scheme: dark) {
 	:root:not([data-theme='light']) {
-		--color-bg: #15171c;
-		--color-text: #e2e6ec;
-		--color-text-muted: #94a0af;
-		--color-primary: #22a3c7;
-		--color-primary-rgb: 34, 163, 199;
-		--color-primary-hover: #3ab5d6;
-		--color-border: #2b3038;
-		--color-card: #1d2026;
-		--color-nav-bg: rgba(24, 26, 31, 0.85);
-		--color-shadow: rgba(0, 0, 0, 0.45);
+		--color-bg: #20201f;
+		--color-bg-rgb: 32, 32, 31;
+		--color-text: #e6e4df;
+		--color-text-muted: #9b9892;
+		--color-primary: #d8d4cb;
+		--color-primary-rgb: 216, 212, 203;
+		--color-primary-hover: #efece6;
+		--color-primary-contrast: #1c1c1b;
+		--color-border: #3a3936;
+		--color-card: #292927;
+		--color-shadow: rgba(0, 0, 0, 0.28);
+		--color-code-bg: #181817;
+		--color-code-border: #3a3936;
 	}
 }
 
 :root[data-theme='dark'] {
-	--color-bg: #15171c;
-	--color-text: #e2e6ec;
-	--color-text-muted: #94a0af;
-	--color-primary: #22a3c7;
-	--color-primary-rgb: 34, 163, 199;
-	--color-primary-hover: #3ab5d6;
-	--color-border: #2b3038;
-	--color-card: #1d2026;
-	--color-nav-bg: rgba(24, 26, 31, 0.85);
-	--color-shadow: rgba(0, 0, 0, 0.45);
+	--color-bg: #20201f;
+	--color-bg-rgb: 32, 32, 31;
+	--color-text: #e6e4df;
+	--color-text-muted: #9b9892;
+	--color-primary: #d8d4cb;
+	--color-primary-rgb: 216, 212, 203;
+	--color-primary-hover: #efece6;
+	--color-primary-contrast: #1c1c1b;
+	--color-border: #3a3936;
+	--color-card: #292927;
+	--color-shadow: rgba(0, 0, 0, 0.28);
+	--color-code-bg: #181817;
+	--color-code-border: #3a3936;
 }
 
 /* 字体：正文用等宽西文 + 文楷中文，代码块用等宽 */

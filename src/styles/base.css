@@ -64,7 +64,7 @@ a:hover {
 
 .btn.primary {
 	background: linear-gradient(135deg, var(--color-primary) 0%, var(--color-primary-hover) 100%);
-	color: #ffffff;
+	color: var(--color-primary-contrast);
 	box-shadow: 0 4px 12px rgba(var(--color-primary-rgb), 0.3);
 }
 
