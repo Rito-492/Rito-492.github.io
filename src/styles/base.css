@@ -11,6 +11,13 @@ body {
 	scroll-behavior: smooth;
 }
 
+button,
+input,
+select,
+textarea {
+	font-family: inherit;
+}
+
 html {
 	/* 长短页面预留同样宽的纵向滚动条空间，切页时居中布局不会横移。 */
 	scrollbar-gutter: stable;

@@ -12,15 +12,34 @@ function initDigest() {
 		const tags: string[] = row ? JSON.parse(row.dataset.tags!) : [];
 		return { el, tags, row };
 	});
-	const header = document.querySelector('body > header');
+	const header = document.querySelector<HTMLElement>('body > header');
+	const stats = digest.querySelector<HTMLElement>('.stats');
+	let headerHeight = header?.getBoundingClientRect().height ?? 0;
+	const syncStuck = () => {
+		if (!stats) return;
+		const stuck =
+			getComputedStyle(stats).position === 'sticky' &&
+			stats.getBoundingClientRect().top <= headerHeight + 2;
+		stats.dataset.stuck = String(stuck);
+	};
 	const layout = new ResizeObserver(([entry]) => {
-		digest.style.setProperty(
-			'--digest-header',
-			entry.target.getBoundingClientRect().height + 'px',
-		);
+		headerHeight = entry.target.getBoundingClientRect().height;
+		digest.style.setProperty('--digest-header', headerHeight + 'px');
+		syncStuck();
 	});
 	if (header) layout.observe(header);
-	document.addEventListener('astro:before-swap', () => layout.disconnect(), { once: true });
+	window.addEventListener('scroll', syncStuck, { passive: true });
+	window.addEventListener('resize', syncStuck, { passive: true });
+	syncStuck();
+	document.addEventListener(
+		'astro:before-swap',
+		() => {
+			layout.disconnect();
+			window.removeEventListener('scroll', syncStuck);
+			window.removeEventListener('resize', syncStuck);
+		},
+		{ once: true },
+	);
 	const tags = new Set(cards.flatMap((card) => card.tags).sort((a, b) => a.localeCompare(b)));
 	const params = new URLSearchParams(location.search);
 	let reading = params.get('reading') ?? '';

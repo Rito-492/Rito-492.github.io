@@ -56,10 +56,10 @@
 	--color-code-border: #3a3936;
 }
 
-/* 字体：正文用等宽西文 + 文楷中文，代码块用等宽 */
+/* 字体：全局统一为等宽西文（JetBrains Mono）+ 霞鹜文楷中文（LXGW WenKai） */
 :root {
 	--font-body: 'JetBrains Mono', 'LXGW WenKai', system-ui, -apple-system, sans-serif;
-	--font-mono: 'JetBrains Mono', monospace;
+	--font-mono: 'JetBrains Mono', 'LXGW WenKai', monospace;
 }
 
 /* 圆角 */
