@@ -20,7 +20,7 @@ const allTags = [...new Set(posts.filter((p) => p.data.tags).flatMap((p) => p.da
 <Layout title="Blog - Rito-492">
 	<h1 class="visually-hidden">Blog</h1>
 
-	<!-- 窄屏筛选：侧栏在手机上不渲染，改由一行 chip 承担同样的筛选/排序 -->
+	<!-- 窄屏筛选：侧栏在手机上不渲染，改由 chip 行和可折叠标签承担筛选 -->
 	<div class="mobile-filters">
 		<div class="chip-row">
 			<button type="button" class="filter-chip active" data-series="all">
@@ -31,26 +31,29 @@ const allTags = [...new Set(posts.filter((p) => p.data.tags).flatMap((p) => p.da
 					{series}
 				</button>
 			))}
-			<span class="chip-sep" aria-hidden="true"></span>
-			<button type="button" class="filter-chip chip-sort" data-sort>
-				<Icon name="arrow-up-down" size={13} />
-				<span data-sort-label>Newest</span>
-			</button>
 		</div>
 		{allTags.length > 0 && (
-			<div class="chip-row">
-				{allTags.map((tag) => (
-					<button type="button" class="filter-chip chip-tag" data-tag={tag}>
-						{tag}
-					</button>
-				))}
+			<div class="mobile-tags-wrap">
+				<details class="mobile-tags" id="mobileTags">
+					<summary class="mobile-tags-summary">
+						<span>Tags</span>
+						<span class="tag-count" data-tag-count></span>
+						<Icon name="chevron-down" size={14} />
+					</summary>
+					<div class="chip-row">
+						{allTags.map((tag) => (
+							<button type="button" class="filter-chip chip-tag" data-tag={tag}>
+								{tag}
+							</button>
+						))}
+					</div>
+				</details>
+				<button type="button" class="filter-clear" data-clear hidden>
+					Clear
+				</button>
 			</div>
 		)}
 	</div>
-
-	<button type="button" class="filter-clear" data-clear hidden>
-		Clear
-	</button>
 
 	<div class="posts-list" id="postsList">
 		{sortedPosts.length === 0 ? (
@@ -67,7 +70,6 @@ const allTags = [...new Set(posts.filter((p) => p.data.tags).flatMap((p) => p.da
 					class="post-card"
 					data-series={post.data.series ?? ''}
 					data-tags={JSON.stringify(post.data.tags ?? [])}
-					data-date={post.data.pubDate.toISOString()}
 				>
 					<div class="post-title-row">
 						<h3 class="post-title">{post.data.title}</h3>
@@ -99,20 +101,6 @@ const allTags = [...new Set(posts.filter((p) => p.data.tags).flatMap((p) => p.da
 						</time>
 						<span class="foot-sep">·</span>
 						<span class="foot-reading">
-							<svg
-								xmlns="http://www.w3.org/2000/svg"
-								width="13"
-								height="13"
-								viewBox="0 0 24 24"
-								fill="none"
-								stroke="currentColor"
-								stroke-width="2"
-								stroke-linecap="round"
-								stroke-linejoin="round"
-							>
-								<circle cx="12" cy="12" r="10" />
-								<polyline points="12 6 12 12 16 14" />
-							</svg>
 							{Math.max(1, Math.ceil(post.body.length / 500))} 分钟
 						</span>
 						{post.data.series && (
@@ -176,8 +164,8 @@ const allTags = [...new Set(posts.filter((p) => p.data.tags).flatMap((p) => p.da
 		)}
 	</aside>
 	<Fragment slot="right">
-		<aside class="side-panel" aria-label="标签筛选与排序">
-			{allTags.length > 0 && (
+		{allTags.length > 0 && (
+			<aside class="side-panel" aria-label="标签筛选">
 				<div class="side-panel-section">
 					<div class="side-panel-title">
 						<svg
@@ -207,36 +195,8 @@ const allTags = [...new Set(posts.filter((p) => p.data.tags).flatMap((p) => p.da
 						Clear filters
 					</a>
 				</div>
-			)}
-			<div class="side-panel-section">
-				<div class="side-panel-title">
-					<svg
-						xmlns="http://www.w3.org/2000/svg"
-						width="16"
-						height="16"
-						viewBox="0 0 24 24"
-						fill="none"
-						stroke="currentColor"
-						stroke-width="2"
-						stroke-linecap="round"
-						stroke-linejoin="round"
-					>
-						<path d="m3 16 4 4 4-4" />
-						<path d="M7 20V4" />
-						<path d="M21 8l-4-4-4 4" />
-						<path d="M17 4v16" />
-					</svg>
-					<span>Sort</span>
-				</div>
-				<nav>
-					<a class="side-panel-item" id="sortBtn" data-sort>
-						<span id="sortLabel" data-sort-label>
-							Newest
-						</span>
-					</a>
-				</nav>
-			</div>
-		</aside>
+			</aside>
+		)}
 	</Fragment>
 </Layout>
 
@@ -351,7 +311,7 @@ const allTags = [...new Set(posts.filter((p) => p.data.tags).flatMap((p) => p.da
 	@media (max-width: 1320px) {
 		.mobile-filters {
 			display: block;
-			margin-bottom: 0.25rem;
+			margin-bottom: 0.75rem;
 		}
 
 		.chip-row {
@@ -359,7 +319,69 @@ const allTags = [...new Set(posts.filter((p) => p.data.tags).flatMap((p) => p.da
 			flex-wrap: wrap;
 			align-items: center;
 			gap: 0.4rem;
-			padding-bottom: 0.55rem;
+		}
+
+		.mobile-tags-wrap {
+			position: relative;
+			margin-top: 0.5rem;
+		}
+
+		.mobile-tags-summary {
+			display: inline-flex;
+			align-items: center;
+			gap: 0.35rem;
+			min-height: 2rem;
+			padding: 0;
+			color: var(--color-text-muted);
+			font-size: 0.78rem;
+			list-style: none;
+			cursor: pointer;
+			transition: color var(--transition-fast);
+		}
+
+		.mobile-tags-summary::-webkit-details-marker {
+			display: none;
+		}
+
+		.mobile-tags-summary:hover,
+		.mobile-tags[open] .mobile-tags-summary {
+			color: var(--color-primary);
+		}
+
+		.mobile-tags-summary :global(svg) {
+			transition: transform var(--transition-fast);
+		}
+
+		.mobile-tags[open] .mobile-tags-summary :global(svg) {
+			transform: rotate(180deg);
+		}
+
+		.tag-count:empty {
+			display: none;
+		}
+
+		.tag-count {
+			font-family: var(--font-mono);
+			font-weight: 600;
+			color: var(--color-primary);
+		}
+
+		.mobile-tags > .chip-row {
+			margin-top: 0.45rem;
+		}
+
+		.mobile-tags-wrap .filter-clear {
+			position: absolute;
+			top: 0;
+			right: 0;
+			display: inline-flex;
+			align-items: center;
+			min-height: 2rem;
+			margin: 0;
+		}
+
+		.mobile-tags-wrap .filter-clear[hidden] {
+			display: none;
 		}
 
 		.filter-chip {
@@ -403,25 +425,18 @@ const allTags = [...new Set(posts.filter((p) => p.data.tags).flatMap((p) => p.da
 			background: rgba(var(--color-primary-rgb), 0.14);
 			font-weight: 500;
 		}
-
-		.chip-sep {
-			flex: 0 0 auto;
-			width: 1px;
-			height: 1rem;
-			background: var(--color-border);
-		}
 	}
 </style>
 
 <script>
-	// 列表页交互：筛选 / 排序 / URL 参数
-	// 桌面端控件在侧栏（#seriesFilter / #tagFilter / #sortBtn），窄屏控件是正文顶部的 chip 行
+	// 列表页交互：筛选 / URL 参数
+	// 桌面端控件在侧栏（#seriesFilter / #tagFilter），窄屏控件是正文顶部的 chip 行与可折叠标签
 	// （.mobile-filters）。两套控件共享同一份状态，点任何一处都会同步另一处。
-	type ListState = { series: string; tags: Set<string>; newest: boolean };
-	const listState: ListState = { series: 'all', tags: new Set(), newest: true };
+	type ListState = { series: string; tags: Set<string> };
+	const listState: ListState = { series: 'all', tags: new Set() };
 
 	const FILTER_CONTROL =
-		'#seriesFilter [data-series], .mobile-filters [data-series], #tagFilter [data-tag], .mobile-filters [data-tag], [data-sort], [data-clear], #clearTags';
+		'#seriesFilter [data-series], .mobile-filters [data-series], #tagFilter [data-tag], .mobile-filters [data-tag], [data-clear], #clearTags';
 
 	function renderList() {
 		const postsList = document.getElementById('postsList');
@@ -442,12 +457,6 @@ const allTags = [...new Set(posts.filter((p) => p.data.tags).flatMap((p) => p.da
 		const filterEmpty = document.getElementById('filterEmpty');
 		const filtering = listState.tags.size > 0 || listState.series !== 'all';
 		if (filterEmpty) filterEmpty.hidden = !filtering || rows.length === 0 || matchingRows.length > 0;
-
-		matchingRows.sort((a, b) => {
-			const diff = (a.dataset.date ?? '').localeCompare(b.dataset.date ?? '');
-			return listState.newest ? -diff : diff;
-		});
-		matchingRows.forEach((row) => postsList.appendChild(row));
 	}
 
 	function syncControls() {
@@ -460,8 +469,8 @@ const allTags = [...new Set(posts.filter((p) => p.data.tags).flatMap((p) => p.da
 				el.classList.toggle('active', listState.tags.has(el.dataset.tag));
 		});
 
-		document.querySelectorAll<HTMLElement>('[data-sort-label]').forEach((el) => {
-			el.textContent = listState.newest ? 'Newest' : 'Oldest';
+		document.querySelectorAll<HTMLElement>('[data-tag-count]').forEach((el) => {
+			el.textContent = listState.tags.size > 0 ? String(listState.tags.size) : '';
 		});
 
 		const clearTags = document.getElementById('clearTags');
@@ -482,8 +491,6 @@ const allTags = [...new Set(posts.filter((p) => p.data.tags).flatMap((p) => p.da
 			const tag = target.dataset.tag;
 			if (listState.tags.has(tag)) listState.tags.delete(tag);
 			else listState.tags.add(tag);
-		} else if (target.hasAttribute('data-sort')) {
-			listState.newest = !listState.newest;
 		} else if (target.hasAttribute('data-clear') || target.id === 'clearTags') {
 			listState.tags.clear();
 		} else {
@@ -499,7 +506,6 @@ const allTags = [...new Set(posts.filter((p) => p.data.tags).flatMap((p) => p.da
 
 		listState.series = 'all';
 		listState.tags.clear();
-		listState.newest = true;
 
 		// URL 参数（首页等入口的系列 / 标签直达）
 		const params = new URLSearchParams(window.location.search);
@@ -515,7 +521,11 @@ const allTags = [...new Set(posts.filter((p) => p.data.tags).flatMap((p) => p.da
 			);
 
 		if (seriesParam && hasSeries(seriesParam)) listState.series = seriesParam;
-		if (tagParam && hasTag(tagParam)) listState.tags.add(tagParam);
+		const matchedTag = Boolean(tagParam && hasTag(tagParam));
+		if (matchedTag && tagParam) listState.tags.add(tagParam);
+
+		const mobileTags = document.getElementById('mobileTags') as HTMLDetailsElement | null;
+		if (mobileTags) mobileTags.open = matchedTag;
 
 		syncControls();
 		renderList();

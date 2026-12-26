@@ -10,16 +10,9 @@ import Layout from '../layouts/Layout.astro';
 			<p class="error-message">
 				Sorry, the page you are looking for does not exist or has been moved.
 			</p>
-			<p class="error-hint">The URL may be incorrect, or the page has been removed.</p>
 			<div class="error-actions">
 				<a href="/" class="btn primary">
-					Home
-				</a>
-				<a href="/blog" class="btn secondary">
-					Blog
-				</a>
-				<a href="/projects" class="btn secondary">
-					Projects
+					Back to Home
 				</a>
 			</div>
 		</div>
@@ -54,7 +47,6 @@ import Layout from '../layouts/Layout.astro';
 		-webkit-background-clip: text;
 		-webkit-text-fill-color: transparent;
 		background-clip: text;
-		animation: float 3s ease-in-out infinite;
 	}
 
 	h1 {
@@ -65,12 +57,6 @@ import Layout from '../layouts/Layout.astro';
 
 	.error-message {
 		font-size: 1.1rem;
-		color: var(--color-text-muted);
-		margin-bottom: 0.5rem;
-	}
-
-	.error-hint {
-		font-size: 0.9rem;
 		color: var(--color-text-muted);
 		margin-bottom: 2rem;
 	}
@@ -99,12 +85,6 @@ import Layout from '../layouts/Layout.astro';
 		.btn {
 			width: 100%;
 			max-width: 250px;
-		}
-	}
-
-	@media (prefers-reduced-motion: reduce) {
-		.error-code {
-			animation: none;
 		}
 	}
 </style>

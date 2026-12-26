@@ -2,7 +2,7 @@
 import Layout from '../../layouts/Layout.astro';
 import TocSidebar from '../../components/TocSidebar.astro';
 import Icon from '../../components/Icon.astro';
-import { archive, groupsFor, editionPath, issueKey, issueLabel } from '../../lib/horizon/archive';
+import { archive, groupsFor, editionPath, issueKey } from '../../lib/horizon/archive';
 import type { Digest } from '../../lib/horizon/schema';
 
 const months = new Map<string, Digest[]>();
@@ -70,23 +70,6 @@ const headings = [...months.keys()].map((month) => ({
 	))}
 	<Fragment slot="left">
 		{headings.length > 0 && <TocSidebar postTitle="Archive" tocHeadings={headings} />}
-	</Fragment>
-	<Fragment slot="right">
-		{editions.length > 0 && (
-			<aside class="side-panel" aria-label="最近几期">
-				<div class="side-panel-title">
-					<Icon name="newspaper" /> Recent
-				</div>
-				{editions
-					.slice(0, 5)
-					.map(issueKey)
-					.map((key) => (
-						<a class="side-panel-item" href={editionPath(key)}>
-							{issueLabel(key)}
-						</a>
-					))}
-			</aside>
-		)}
 	</Fragment>
 </Layout>
 <style>

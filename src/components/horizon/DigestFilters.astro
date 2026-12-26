@@ -8,11 +8,10 @@ interface Props {
 	mobile?: boolean;
 }
 const {
-	digest: { items, total },
+	digest: { items },
 	mobile = false,
 } = Astro.props;
 const sources = [...new Set(items.map((i) => i.source_type))];
-const scores = [8, 9].filter((min) => items.some((i) => (i.score ?? 0) >= min));
 const tags = new Map<string, number>();
 for (const item of items)
 	for (const tag of new Set(item.tags)) tags.set(tag, (tags.get(tag) ?? 0) + 1);
@@ -27,7 +26,6 @@ const frequent = [...tags]
 		<div class="side-panel-title">
 			<Icon name="layers" />
 			Sources
-			{mobile && <small>{total} collected</small>}
 		</div>
 		<div class="row" role="group" aria-label="资讯来源">
 			{['', ...sources].map((source) => (
@@ -63,18 +61,6 @@ const frequent = [...tags]
 				<div class="choices"></div>
 			</details>
 		</div>
-	)}
-	{scores.length > 0 && (
-		<details class="side-panel-section score">
-			<summary>Score</summary>
-			<div class="row" role="group" aria-label="评分下限">
-				{[0, ...scores].map((score) => (
-					<button type="button" data-horizon-score={score}>
-						{score ? score + '+' : 'All'}
-					</button>
-				))}
-			</div>
-		</details>
 	)}
 </div>
 
@@ -114,16 +100,11 @@ const frequent = [...tags]
 		flex-direction: column;
 		gap: 0.4rem;
 	}
-	.score .row,
 	.mobile .row {
 		display: flex;
 		gap: 0.4rem;
 		flex-wrap: wrap;
 	}
-	.score .row {
-		margin-top: .5rem;
-	}
-	.score button,
 	.mobile .row button,
 	.mobile summary {
 		width: auto;
@@ -135,8 +116,6 @@ const frequent = [...tags]
 		color: var(--color-text-muted);
 		cursor: pointer;
 	}
-	.score button:hover,
-	.score button.active,
 	.mobile .row button.active {
 		border-color: rgba(var(--color-primary-rgb), 0.38);
 		color: var(--color-primary);
@@ -201,11 +180,6 @@ const frequent = [...tags]
 			font-size: 0.88rem;
 			padding: 0;
 		}
-		.side-panel-title small {
-			margin-left: auto;
-			font-weight: 400;
-			color: var(--color-text-muted);
-		}
 		.mobile .side-panel-section:first-child .row {
 			flex-direction: row;
 		}
@@ -232,7 +206,6 @@ const frequent = [...tags]
 		.mobile .row span {
 			display: none;
 		}
-		.score .row,
 		details {
 			padding: 0;
 		}

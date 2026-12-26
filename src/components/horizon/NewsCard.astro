@@ -38,7 +38,6 @@ const sections = item.sections.filter((s) => s !== lead);
 	class="news-card post-card"
 	id={id}
 	data-source={item.source_type}
-	data-score={item.score}
 	data-reading={item.reading}
 >
 	<h3>
@@ -55,16 +54,9 @@ const sections = item.sections.filter((s) => s !== lead);
 		<div class="byline">
 			<strong>{item.reading}</strong>
 			<span>{byline}</span>
-			<div class="published">
-				<time datetime={item.published_at} title="北京时间">
-					{published}
-				</time>
-				{deep && item.url && (
-					<a class="original" aria-label="阅读原文" href={item.url} {...external}>
-						<span>Original</span> <Icon name="arrow-up-right" size={15} />
-					</a>
-				)}
-			</div>
+			<time class="published" datetime={item.published_at} title="北京时间">
+				{published}
+			</time>
 		</div>
 	)}
 	<details>
@@ -111,12 +103,6 @@ const sections = item.sections.filter((s) => s !== lead);
 				<time datetime={item.published_at} title="北京时间">
 					{published}
 				</time>
-			)}
-			{item.score != null && <span>Score {item.score}/10</span>}
-			{!deep && item.url && (
-				<a href={item.url} {...external}>
-					Original
-				</a>
 			)}
 			{item.discussion_url && (
 				<a href={item.discussion_url} {...external}>
@@ -170,7 +156,6 @@ const sections = item.sections.filter((s) => s !== lead);
 		text-decoration: none;
 	}
 	strong,
-	.original,
 	.meta a,
 	section a,
 	.expand {
@@ -197,7 +182,6 @@ const sections = item.sections.filter((s) => s !== lead);
 	.byline,
 	.meta,
 	.tags,
-	.original,
 	.expand {
 		display: flex;
 		align-items: center;
@@ -210,14 +194,7 @@ const sections = item.sections.filter((s) => s !== lead);
 		margin-bottom: 0.5rem;
 	}
 	.published {
-		display: flex;
-		align-items: center;
-		flex: 1;
-		gap: 0.4rem;
 		white-space: nowrap;
-	}
-	.original {
-		margin-left: auto;
 	}
 	summary {
 		cursor: pointer;
@@ -310,9 +287,6 @@ const sections = item.sections.filter((s) => s !== lead);
 		}
 		.news-card[data-reading='deep'] h3 {
 			font-size: 1.1rem;
-		}
-		.original span {
-			display: none;
 		}
 		.byline {
 			column-gap: 0.4rem;

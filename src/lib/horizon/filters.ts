@@ -55,10 +55,7 @@ function initDigest() {
 	let reading = params.get('reading') ?? '';
 	if (!cards.some((c) => c.el.dataset.reading === reading)) reading = '';
 	let source = params.get('source') ?? '';
-	let score = Number(params.get('score'));
 	if (!cards.some((c) => c.el.dataset.source === source)) source = '';
-	if (!all('[data-horizon-score]').some((el) => Number(el.dataset.horizonScore) === score))
-		score = 0;
 	const selected = new Set(params.getAll('tag').filter((t) => tags.has(t)));
 	const clear = digest.querySelector<HTMLButtonElement>('[data-horizon-clear]')!;
 	const toggle = digest.querySelector<HTMLButtonElement>('[data-filters-toggle]')!;
@@ -129,14 +126,12 @@ function initDigest() {
 	}
 
 	function render(updateURL = false) {
-		// 来源计数保留评分和标签条件，便于切换来源前预览结果。
+		// 来源计数保留标签条件，便于切换来源前预览结果。
 		const bySource = new Map<string, number>();
 		const byReading = new Map<string, number>();
 		let count = 0;
 		for (const { el, tags } of cards) {
-			const matchesOther =
-				(!score || Number(el.dataset.score ?? 0) >= score) &&
-				(!selected.size || tags.some((t) => selected.has(t)));
+			const matchesOther = !selected.size || tags.some((t) => selected.has(t));
 			const matchesSource = !source || el.dataset.source === source;
 			if (matchesOther && matchesSource) {
 				byReading.set('', (byReading.get('') ?? 0) + 1);
@@ -175,7 +170,7 @@ function initDigest() {
 			button.classList.toggle('active', reading === tier);
 			button.setAttribute('aria-pressed', String(reading === tier));
 		}
-		const activeCount = Number(!!source) + Number(score > 0) + selected.size;
+		const activeCount = Number(!!source) + selected.size;
 		const filtering = activeCount > 0 || !!reading;
 		toggle.querySelector('[data-filter-count]')!.textContent = activeCount
 			? String(activeCount)
@@ -192,23 +187,20 @@ function initDigest() {
 		digest
 			.querySelector('[data-selected]')!
 			.replaceChildren(...Array.from(selected, (t) => tagButton(t, true)));
-		for (const el of all('[data-horizon-source], [data-horizon-score], [data-horizon-tag]')) {
+		for (const el of all('[data-horizon-source], [data-horizon-tag]')) {
 			const d = el.dataset;
 			const active =
 				d.horizonTag !== undefined
 					? selected.has(d.horizonTag)
-					: d.horizonScore !== undefined
-						? Number(d.horizonScore) === score
-						: d.horizonSource === source;
+					: d.horizonSource === source;
 			el.classList.toggle('active', active);
 			el.setAttribute('aria-pressed', String(active));
 		}
 		if (updateURL) {
 			const url = new URL(location.href);
-			for (const key of ['reading', 'source', 'score', 'tag']) url.searchParams.delete(key);
+			for (const key of ['reading', 'source', 'tag']) url.searchParams.delete(key);
 			if (reading) url.searchParams.set('reading', reading);
 			if (source) url.searchParams.set('source', source);
-			if (score) url.searchParams.set('score', String(score));
 			for (const tag of selected) url.searchParams.append('tag', tag);
 			url.hash = '';
 			history.replaceState(history.state, '', url);
@@ -218,7 +210,6 @@ function initDigest() {
 	function resetFilters() {
 		reading = '';
 		source = '';
-		score = 0;
 		selected.clear();
 	}
 	// 带筛选参数的永久链接也必须能看到目标新闻。
@@ -262,7 +253,6 @@ function initDigest() {
 		if (button === clear) resetFilters();
 		else if (d.horizonReading !== undefined) reading = d.horizonReading;
 		else if (d.horizonSource !== undefined) source = d.horizonSource;
-		else if (d.horizonScore !== undefined) score = Number(d.horizonScore);
 		else if (d.horizonTag !== undefined) {
 			if (!selected.delete(d.horizonTag)) selected.add(d.horizonTag);
 		} else return;
