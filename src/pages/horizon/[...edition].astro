@@ -112,6 +112,7 @@ const directions = [
 		</div>
 		{edition && (
 			<>
+				<div class="stats-sentinel" aria-hidden="true"></div>
 				<div class="stats">
 					<div aria-live="polite">
 						<span data-results>{edition.selected} stories</span>
@@ -310,6 +311,10 @@ const directions = [
 	}
 	.tools a {
 		gap: 0.4rem;
+	}
+	.stats-sentinel {
+		height: 0;
+		pointer-events: none;
 	}
 	.stats {
 		margin-top: 0.85rem;

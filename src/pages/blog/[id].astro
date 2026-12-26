@@ -304,10 +304,18 @@ const jsonLd = {
 	.post-content :global(a) {
 		color: var(--color-primary);
 		text-decoration: underline;
+		text-underline-offset: 3px;
+		text-decoration-thickness: 1px;
+		text-decoration-color: rgba(var(--color-primary-rgb), 0.35);
+		transition: text-decoration-color var(--transition-fast);
+	}
+
+	.post-content :global(a:hover) {
+		text-decoration-color: var(--color-primary);
 	}
 
 	/* 正文外链：尾部 ↗ 标识（同站绝对链接除外） */
-	.post-content :global(a[href^='http']:not([href*='rito-492.github.io'])::after) {
+	.post-content :global(a[href^='http']:not([href*='rito-492.github.io']):not([href*='rito-492.top'])::after) {
 		content: '↗';
 		display: inline-block;
 		margin-left: 0.15em;

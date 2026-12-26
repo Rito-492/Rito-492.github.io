@@ -33,9 +33,12 @@ const { fullWidth = false } = Astro.props;
 		left: 0;
 		height: 3px;
 		background: linear-gradient(90deg, var(--color-primary), var(--color-primary-hover));
-		width: 0%;
+		width: 100%;
+		transform: scaleX(0);
+		transform-origin: left;
+		will-change: transform;
 		z-index: 1000;
-		transition: width 0.1s;
+		transition: transform 0.1s linear;
 	}
 
 	.back-to-top {
@@ -71,5 +74,14 @@ const { fullWidth = false } = Astro.props;
 		color: var(--color-primary-contrast);
 		box-shadow: 0 6px 20px rgba(var(--color-primary-rgb), 0.4);
 		transform: translateY(-4px);
+	}
+
+	@media (max-width: 768px) {
+		.back-to-top {
+			width: 42px;
+			height: 42px;
+			right: 1.25rem;
+			bottom: calc(1.25rem + env(safe-area-inset-bottom));
+		}
 	}
 </style>

@@ -69,6 +69,8 @@ const items = tocHeadings.filter((h) => h.depth >= 2 && h.depth <= 3);
 		if (!btn || !panel) return;
 
 		setPanelOpen(false);
+		if (btn.dataset.ready) return;
+		btn.dataset.ready = '1';
 		btn.addEventListener('click', (e) => {
 			e.stopPropagation();
 			setPanelOpen(!panel.classList.contains('open'));
@@ -184,6 +186,19 @@ const items = tocHeadings.filter((h) => h.depth >= 2 && h.depth <= 3);
 			top: 100%;
 			right: 0;
 			bottom: auto;
+		}
+	}
+
+	@media (max-width: 768px) {
+		.mobile-toc:not(.compact) .mobile-toc-btn {
+			right: 1.25rem;
+			bottom: calc(4.85rem + env(safe-area-inset-bottom));
+			padding: 0.6rem 0.9rem;
+		}
+
+		.mobile-toc:not(.compact) .mobile-toc-panel {
+			right: 1.25rem;
+			bottom: calc(8.35rem + env(safe-area-inset-bottom));
 		}
 	}
 </style>

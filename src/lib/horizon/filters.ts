@@ -14,29 +14,39 @@ function initDigest() {
 	});
 	const header = document.querySelector<HTMLElement>('body > header');
 	const stats = digest.querySelector<HTMLElement>('.stats');
+	const sentinel = digest.querySelector<HTMLElement>('.stats-sentinel');
 	let headerHeight = header?.getBoundingClientRect().height ?? 0;
-	const syncStuck = () => {
-		if (!stats) return;
-		const stuck =
-			getComputedStyle(stats).position === 'sticky' &&
-			stats.getBoundingClientRect().top <= headerHeight + 2;
-		stats.dataset.stuck = String(stuck);
+	let sentinelObserver: IntersectionObserver | null = null;
+	const observeSentinel = () => {
+		sentinelObserver?.disconnect();
+		if (!stats || !sentinel || !('IntersectionObserver' in window)) return;
+		const topOffset = Math.ceil(headerHeight);
+		sentinelObserver = new IntersectionObserver(
+			([entry]) => {
+				if (!entry) return;
+				const stuck =
+					getComputedStyle(stats).position === 'sticky' &&
+					!entry.isIntersecting &&
+					entry.boundingClientRect.top <= headerHeight + 2;
+				stats.dataset.stuck = String(stuck);
+			},
+			{ rootMargin: `-${topOffset}px 0px 0px 0px`, threshold: 0 },
+		);
+		sentinelObserver.observe(sentinel);
 	};
 	const layout = new ResizeObserver(([entry]) => {
-		headerHeight = entry.target.getBoundingClientRect().height;
-		digest.style.setProperty('--digest-header', headerHeight + 'px');
-		syncStuck();
+		const nextHeight = entry.target.getBoundingClientRect().height;
+		headerHeight = nextHeight;
+		digest.style.setProperty('--digest-header', nextHeight + 'px');
+		observeSentinel();
 	});
 	if (header) layout.observe(header);
-	window.addEventListener('scroll', syncStuck, { passive: true });
-	window.addEventListener('resize', syncStuck, { passive: true });
-	syncStuck();
+	observeSentinel();
 	document.addEventListener(
 		'astro:before-swap',
 		() => {
 			layout.disconnect();
-			window.removeEventListener('scroll', syncStuck);
-			window.removeEventListener('resize', syncStuck);
+			sentinelObserver?.disconnect();
 		},
 		{ once: true },
 	);

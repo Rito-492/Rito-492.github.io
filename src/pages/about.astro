@@ -255,7 +255,7 @@ const tocHeadings = [
 ];
 ---
 
-<Layout showProfile title="About - Rito-492">
+<Layout showProfile showToc={true} tocHeadings={tocHeadings} title="About - Rito-492">
 	<!-- 文章式排版为底，结构化内容（统计/清单/Colophon）做成轻组件穿插其中 -->
 	<article class="about-content">
 		<header class="about-header">
@@ -621,12 +621,14 @@ const tocHeadings = [
 
 	.text-link {
 		color: var(--color-primary);
-		text-decoration: none;
+		text-decoration: underline;
+		text-underline-offset: 3px;
+		text-decoration-color: rgba(var(--color-primary-rgb), 0.35);
+		transition: text-decoration-color var(--transition-fast);
 	}
 
 	.text-link:hover {
-		text-decoration: underline;
-		text-underline-offset: 3px;
+		text-decoration-color: var(--color-primary);
 	}
 
 	@media (max-width: 640px) {

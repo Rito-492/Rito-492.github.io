@@ -92,22 +92,16 @@ const is404Page = Astro.url.pathname.replace(/\/$/, '').endsWith('/404');
 			// ── 全局交互（View Transitions 安全：文档级监听只绑一次，元素每次导航后重新查询） ──
 
 			// 滚动进度条 & 返回顶部
-			let ticking = false;
 			const syncProgress = () => {
-				if (ticking) return;
-				ticking = true;
-				requestAnimationFrame(() => {
-					ticking = false;
-					const bar = document.getElementById('scrollProgress');
-					const backToTop = document.getElementById('backToTop');
-					if (!bar || !backToTop) return;
-					const page = document.documentElement;
-					const height = page.scrollHeight - page.clientHeight;
-					bar.style.width = (height > 0 ? (window.scrollY / height) * 100 : 0) + '%';
-					backToTop.classList.toggle('visible', window.scrollY > 300);
-				});
+				const bar = document.getElementById('scrollProgress');
+				const backToTop = document.getElementById('backToTop');
+				if (!bar || !backToTop) return;
+				const page = document.documentElement;
+				const height = page.scrollHeight - page.clientHeight;
+				const ratio = height > 0 ? Math.min(1, Math.max(0, window.scrollY / height)) : 0;
+				bar.style.transform = `scaleX(${ratio})`;
+				backToTop.classList.toggle('visible', window.scrollY > 300);
 			};
-			window.addEventListener('scroll', syncProgress, { passive: true });
 			// 展开分析、筛选资讯也会改变页面高度。
 			document.addEventListener('horizon:filter', syncProgress);
 			document.addEventListener('toggle', (event) => {
@@ -120,17 +114,36 @@ const is404Page = Astro.url.pathname.replace(/\/$/, '').endsWith('/404');
 				if (target) window.scrollTo({ top: 0, behavior: 'smooth' });
 			});
 
-			// 鼠标点击特效（事件委托）
+			// 鼠标点击特效（事件委托；触屏和减少动效模式下跳过）
+			const removeAfterAnim = (el: HTMLElement) => {
+				let removed = false;
+				const cleanup = () => {
+					if (removed) return;
+					removed = true;
+					el.remove();
+				};
+				el.addEventListener('animationend', cleanup, { once: true });
+				window.setTimeout(cleanup, 800);
+			};
+
 			document.addEventListener('click', (e) => {
 				if (!(e instanceof MouseEvent)) return;
+				if (
+					window.matchMedia('(prefers-reduced-motion: reduce)').matches ||
+					window.matchMedia('(hover: none)').matches
+				) {
+					return;
+				}
 				const container = document.getElementById('click-effects');
 				if (!container) return;
 
+				const fragment = document.createDocumentFragment();
 				const ripple = document.createElement('div');
 				ripple.className = 'click-ripple';
 				ripple.style.left = e.clientX + 'px';
 				ripple.style.top = e.clientY + 'px';
-				container.appendChild(ripple);
+				removeAfterAnim(ripple);
+				fragment.appendChild(ripple);
 
 				for (let i = 0; i < 8; i++) {
 					const particle = document.createElement('div');
@@ -143,44 +156,57 @@ const is404Page = Astro.url.pathname.replace(/\/$/, '').endsWith('/404');
 					particle.style.setProperty('--tx', Math.cos(angle) * velocity + 'px');
 					particle.style.setProperty('--ty', Math.sin(angle) * velocity + 'px');
 
-					container.appendChild(particle);
+					removeAfterAnim(particle);
+					fragment.appendChild(particle);
 				}
 
-				setTimeout(() => ripple.remove(), 650);
-				setTimeout(() => {
-					container.querySelectorAll('.click-particle').forEach((p) => p.remove());
-				}, 550);
+				container.appendChild(fragment);
 			});
 
-			// 博客 / About 目录高亮（文档级滚动监听只绑一次；每次实时查询 DOM）
+			// 博客 / About 目录高亮（文档级滚动监听只绑一次；导航/筛选时刷新缓存避免每帧查询）
 			// 取「已滚过顶部 120px 的最后一个标题」为当前项；触底时强制落到最后一项
 			let tocClickLocked = false;
-			const syncTocHighlight = () => {
-				if (tocClickLocked) return;
-				const tocNav = document.getElementById('tocNav');
-				if (!tocNav) return;
-				const headings = Array.from(
+			let cachedTocNav: HTMLElement | null = null;
+			let cachedTocLinks: HTMLAnchorElement[] = [];
+			let cachedHeadings: HTMLElement[] = [];
+
+			const refreshTocCache = () => {
+				cachedTocNav = document.getElementById('tocNav');
+				if (!cachedTocNav) {
+					cachedTocLinks = [];
+					cachedHeadings = [];
+					return;
+				}
+				cachedTocLinks = Array.from(cachedTocNav.querySelectorAll<HTMLAnchorElement>('a'));
+				cachedHeadings = Array.from(
 					document.querySelectorAll<HTMLElement>(
 						'.post-content h2[id], .post-content h3[id], .about-content h2[id], .about-content h3[id], [data-digest-group]:not([hidden]) > h2[id]',
 					),
 				);
-				if (headings.length === 0) return;
+			};
 
-				let current = headings[0];
-				for (const heading of headings) {
+			const clearTocCache = () => {
+				cachedTocNav = null;
+				cachedTocLinks = [];
+				cachedHeadings = [];
+			};
+
+			const syncTocHighlight = () => {
+				if (tocClickLocked || !cachedTocNav || cachedHeadings.length === 0) return;
+
+				let current = cachedHeadings[0];
+				for (const heading of cachedHeadings) {
 					if (heading.getBoundingClientRect().top <= 120) current = heading;
 					else break;
 				}
 				const atBottom =
 					window.innerHeight + window.scrollY >=
 					document.documentElement.scrollHeight - 2;
-				if (atBottom) current = headings[headings.length - 1];
+				if (atBottom) current = cachedHeadings[cachedHeadings.length - 1];
 
-				tocNav.querySelectorAll('a').forEach((link) => {
-					link.classList.toggle(
-						'active',
-						link.getAttribute('href') === `#${current.id}`,
-					);
+				const activeHref = `#${current.id}`;
+				cachedTocLinks.forEach((link) => {
+					link.classList.toggle('active', link.getAttribute('href') === activeHref);
 				});
 			};
 
@@ -190,9 +216,7 @@ const is404Page = Astro.url.pathname.replace(/\/$/, '').endsWith('/404');
 				const link = target?.closest('#tocNav a');
 				if (!link) return;
 				tocClickLocked = true;
-				document
-					.querySelectorAll('#tocNav a')
-					.forEach((a) => a.classList.toggle('active', a === link));
+				cachedTocLinks.forEach((a) => a.classList.toggle('active', a === link));
 			});
 			['wheel', 'touchmove', 'mousedown'].forEach((eventName) => {
 				window.addEventListener(
@@ -207,23 +231,24 @@ const is404Page = Astro.url.pathname.replace(/\/$/, '').endsWith('/404');
 				tocClickLocked = false;
 			});
 
-			let tocTicking = false;
-			window.addEventListener(
-				'scroll',
-				() => {
-					if (tocTicking) return;
-					tocTicking = true;
-					requestAnimationFrame(() => {
-						syncTocHighlight();
-						tocTicking = false;
-					});
-				},
-				{ passive: true },
-			);
+			let scrollTicking = false;
+			const onScroll = () => {
+				if (scrollTicking) return;
+				scrollTicking = true;
+				requestAnimationFrame(() => {
+					syncProgress();
+					syncTocHighlight();
+					scrollTicking = false;
+				});
+			};
+			window.addEventListener('scroll', onScroll, { passive: true });
 			const resetToc = () => {
 				tocClickLocked = false;
+				refreshTocCache();
 				syncTocHighlight();
+				syncProgress();
 			};
+			document.addEventListener('astro:before-swap', clearTocCache);
 			document.addEventListener('astro:page-load', resetToc);
 			document.addEventListener('horizon:filter', resetToc);
 
@@ -257,11 +282,17 @@ const is404Page = Astro.url.pathname.replace(/\/$/, '').endsWith('/404');
 				markOverflowingPanels();
 				markTruncatedItems();
 			});
+			let resizeTicking = false;
 			window.addEventListener(
 				'resize',
 				() => {
-					markOverflowingPanels();
-					markTruncatedItems();
+					if (resizeTicking) return;
+					resizeTicking = true;
+					requestAnimationFrame(() => {
+						markOverflowingPanels();
+						markTruncatedItems();
+						resizeTicking = false;
+					});
 				},
 				{ passive: true },
 			);

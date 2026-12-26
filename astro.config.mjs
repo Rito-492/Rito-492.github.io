@@ -22,7 +22,7 @@ export default defineConfig({
 	compressHTML: true,
 	image: {
 		responsiveStyles: true,
-		breakpoints: [320, 480, 640, 700, 800, 1000, 1200, 1288, 1400, 1600, 1920, 2560],
+		breakpoints: [480, 700, 1000, 1288, 1600],
 	},
 	markdown: {
 		processor: unified({

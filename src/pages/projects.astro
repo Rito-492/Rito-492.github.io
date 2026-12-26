@@ -17,6 +17,20 @@ const allTechs = [...new Set(sortedProjects.flatMap((p) => p.data.tech))].sort()
 <Layout title="Projects - Rito-492">
 	<h1 class="visually-hidden">Projects</h1>
 
+	<!-- 窄屏筛选：侧栏在手机上不渲染，改由一行 chip 承担技术栈筛选 -->
+	<div class="mobile-filters">
+		<div class="chip-row">
+			<button type="button" class="filter-chip active" data-tech="all">
+				All
+			</button>
+			{allTechs.map((tech) => (
+				<button type="button" class="filter-chip" data-tech={tech}>
+					{tech}
+				</button>
+			))}
+		</div>
+	</div>
+
 	<section class="projects-grid">
 		{sortedProjects.length === 0 ? (
 			<div class="empty-state">
@@ -93,26 +107,31 @@ const allTechs = [...new Set(sortedProjects.flatMap((p) => p.data.tech))].sort()
 </Layout>
 
 <script>
-	// 按技术栈筛选项目（View Transitions 安全：每次导航重新初始化）
+	// 按技术栈筛选项目（桌面侧栏与窄屏 chip 共享状态，View Transitions 安全）
 	function initProjectFilter() {
 		const nav = document.getElementById('techFilter');
 		if (!nav || nav.dataset.ready) return;
 
 		nav.dataset.ready = 'true';
+		const controls = document.querySelectorAll<HTMLElement>(
+			'#techFilter [data-tech], .mobile-filters [data-tech]',
+		);
 		const entries = document.querySelectorAll<HTMLElement>(
 			'.project-card, .repositories [data-tech]',
 		);
 
-		nav.addEventListener('click', (e) => {
-			const item = (e.target as HTMLElement).closest('.side-panel-item') as HTMLElement;
-			if (!item) return;
-			nav.querySelectorAll('.side-panel-item').forEach((el) => el.classList.remove('active'));
-			item.classList.add('active');
-
-			const tech = item.dataset.tech;
+		const applyTech = (tech: string) => {
+			controls.forEach((el) => el.classList.toggle('active', el.dataset.tech === tech));
 			entries.forEach((entry) => {
 				const techs: string[] = JSON.parse(entry.dataset.tech ?? '[]');
-				entry.hidden = tech !== 'all' && !techs.includes(tech!);
+				entry.hidden = tech !== 'all' && !techs.includes(tech);
+			});
+		};
+
+		controls.forEach((el) => {
+			el.addEventListener('click', () => {
+				const tech = el.dataset.tech;
+				if (tech !== undefined) applyTech(tech);
 			});
 		});
 	}
@@ -158,5 +177,56 @@ const allTechs = [...new Set(sortedProjects.flatMap((p) => p.data.tech))].sort()
 
 	.project-card p {
 		flex: 1;
+	}
+
+	/* 窄屏 chip 筛选（桌面端用侧栏，这里默认不渲染） */
+	.mobile-filters {
+		display: none;
+	}
+
+	@media (max-width: 1320px) {
+		.mobile-filters {
+			display: block;
+			margin-bottom: 0.75rem;
+		}
+
+		.chip-row {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
+			gap: 0.4rem;
+		}
+
+		.filter-chip {
+			flex: 0 0 auto;
+			display: inline-flex;
+			align-items: center;
+			gap: 0.3rem;
+			padding: 0.3rem 0.65rem;
+			border: 1px solid var(--color-border);
+			border-radius: var(--radius-full);
+			background: transparent;
+			color: var(--color-text-muted);
+			font-family: inherit;
+			font-size: 0.76rem;
+			line-height: 1.5;
+			white-space: nowrap;
+			cursor: pointer;
+			transition:
+				color var(--transition-fast),
+				border-color var(--transition-fast),
+				background-color var(--transition-fast);
+		}
+
+		.filter-chip:hover {
+			color: var(--color-text);
+			border-color: var(--color-text-muted);
+		}
+
+		.filter-chip.active {
+			color: var(--color-primary);
+			border-color: var(--color-primary);
+			background: rgba(var(--color-primary-rgb), 0.08);
+		}
 	}
 </style>

@@ -101,4 +101,10 @@ import Layout from '../layouts/Layout.astro';
 			max-width: 250px;
 		}
 	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.error-code {
+			animation: none;
+		}
+	}
 </style>

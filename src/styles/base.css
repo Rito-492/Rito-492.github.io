@@ -190,3 +190,21 @@ a:hover {
 	outline: 2px solid var(--color-primary);
 	outline-offset: 2px;
 }
+
+/* 文本选中高亮 */
+::selection {
+	background: rgba(var(--color-primary-rgb), 0.18);
+	color: var(--color-text);
+}
+
+/* 减少动态效果 */
+@media (prefers-reduced-motion: reduce) {
+	html,
+	body {
+		scroll-behavior: auto;
+	}
+
+	.float-icon {
+		animation: none;
+	}
+}

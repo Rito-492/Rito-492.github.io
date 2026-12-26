@@ -23,9 +23,6 @@ const isActive = (href: string) =>
 		<div class="blur-layer blur-1"></div>
 		<div class="blur-layer blur-2"></div>
 		<div class="blur-layer blur-3"></div>
-		<div class="blur-layer blur-4"></div>
-		<div class="blur-layer blur-5"></div>
-		<div class="blur-layer blur-6"></div>
 		<div class="header-tint"></div>
 	</div>
 	<nav>
@@ -62,10 +59,12 @@ const isActive = (href: string) =>
 	};
 
 	const initHeaderMenu = () => {
-		const btn = document.querySelector('.mobile-menu-btn');
+		const btn = document.querySelector<HTMLElement>('.mobile-menu-btn');
 		const links = document.querySelector('.nav-links');
 		if (!btn || !links) return;
 		closeMenu();
+		if (btn.dataset.ready) return;
+		btn.dataset.ready = '1';
 		btn.addEventListener('click', () => {
 			btn.classList.toggle('active');
 			links.classList.toggle('active');
@@ -103,6 +102,7 @@ const isActive = (href: string) =>
 		inset: 0 0 -2.65rem 0;
 		z-index: -1;
 		pointer-events: none;
+		contain: layout paint;
 	}
 
 	.blur-layer {
@@ -111,45 +111,24 @@ const isActive = (href: string) =>
 	}
 
 	.blur-1 {
-		-webkit-backdrop-filter: blur(0.5px);
-		backdrop-filter: blur(0.5px);
-		-webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 86%, transparent 100%);
-		mask-image: linear-gradient(to bottom, #000 0%, #000 86%, transparent 100%);
+		-webkit-backdrop-filter: blur(2px);
+		backdrop-filter: blur(2px);
+		-webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 78%, transparent 98%);
+		mask-image: linear-gradient(to bottom, #000 0%, #000 78%, transparent 98%);
 	}
 
 	.blur-2 {
-		-webkit-backdrop-filter: blur(1.5px);
-		backdrop-filter: blur(1.5px);
-		-webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 78%, transparent 93%);
-		mask-image: linear-gradient(to bottom, #000 0%, #000 78%, transparent 93%);
+		-webkit-backdrop-filter: blur(6px);
+		backdrop-filter: blur(6px);
+		-webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 60%, transparent 82%);
+		mask-image: linear-gradient(to bottom, #000 0%, #000 60%, transparent 82%);
 	}
 
 	.blur-3 {
-		-webkit-backdrop-filter: blur(3px);
-		backdrop-filter: blur(3px);
-		-webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 69%, transparent 85%);
-		mask-image: linear-gradient(to bottom, #000 0%, #000 69%, transparent 85%);
-	}
-
-	.blur-4 {
-		-webkit-backdrop-filter: blur(6px);
-		backdrop-filter: blur(6px);
-		-webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 59%, transparent 77%);
-		mask-image: linear-gradient(to bottom, #000 0%, #000 59%, transparent 77%);
-	}
-
-	.blur-5 {
-		-webkit-backdrop-filter: blur(10px);
-		backdrop-filter: blur(10px);
-		-webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 49%, transparent 68%);
-		mask-image: linear-gradient(to bottom, #000 0%, #000 49%, transparent 68%);
-	}
-
-	.blur-6 {
-		-webkit-backdrop-filter: blur(16px);
-		backdrop-filter: blur(16px);
-		-webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 38%, transparent 58%);
-		mask-image: linear-gradient(to bottom, #000 0%, #000 38%, transparent 58%);
+		-webkit-backdrop-filter: blur(14px);
+		backdrop-filter: blur(14px);
+		-webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 40%, transparent 64%);
+		mask-image: linear-gradient(to bottom, #000 0%, #000 40%, transparent 64%);
 	}
 
 	.header-tint {
@@ -183,11 +162,12 @@ const isActive = (href: string) =>
 		font-weight: bold;
 		color: var(--color-text);
 		text-decoration: none;
-		transition: color 0.2s;
+		transition: opacity var(--transition-fast);
 	}
 
 	.logo:hover {
-		color: var(--color-primary);
+		color: var(--color-text);
+		opacity: 0.72;
 	}
 
 	/* 链接与右侧控件同组贴右，导航链接保持在原位（logo 左、菜单右） */
@@ -211,14 +191,45 @@ const isActive = (href: string) =>
 	}
 
 	.nav-links a {
+		position: relative;
+		padding-block: 0.25rem;
 		color: var(--color-text);
 		text-decoration: none;
 		font-weight: 500;
-		transition: color 0.2s;
+		transition: color var(--transition-fast);
+	}
+
+	.nav-links a::after {
+		content: '';
+		position: absolute;
+		left: 0;
+		right: 0;
+		bottom: 0;
+		height: 1.5px;
+		background: var(--color-primary);
+		opacity: 0.45;
+		transform: scaleX(0);
+		transform-origin: center;
+		transition:
+			transform var(--transition-fast),
+			opacity var(--transition-fast);
 	}
 
 	.nav-links a:hover {
 		color: var(--color-primary);
+	}
+
+	.nav-links a:hover::after {
+		transform: scaleX(1);
+	}
+
+	.nav-links a.active {
+		font-weight: 700;
+	}
+
+	.nav-links a.active::after {
+		transform: scaleX(1);
+		opacity: 1;
 	}
 
 	.mobile-menu-btn {
@@ -246,6 +257,7 @@ const isActive = (href: string) =>
 	.hamburger::after {
 		content: '';
 		position: absolute;
+		left: 0;
 		width: 24px;
 		height: 2px;
 		background: var(--color-text);
@@ -330,6 +342,14 @@ const isActive = (href: string) =>
 			padding: 0.75rem 1rem;
 			border-radius: 6px;
 			transition: background 0.2s;
+		}
+
+		.nav-links a::after {
+			display: none;
+		}
+
+		.nav-links a.active {
+			background: rgba(var(--color-primary-rgb), 0.08);
 		}
 
 		.nav-links a:hover {
