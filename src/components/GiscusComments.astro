@@ -82,6 +82,7 @@ const config = { repo, repoId, category, categoryId, mapping, reactionsEnabled, 
 				{ rootMargin: '200px' },
 			);
 			io.observe(el);
+			document.addEventListener('astro:before-swap', () => io.disconnect(), { once: true });
 		} else if ('requestIdleCallback' in window) {
 			requestIdleCallback(loadGiscus, { timeout: 3000 });
 		} else {

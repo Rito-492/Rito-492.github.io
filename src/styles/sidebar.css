@@ -160,7 +160,7 @@
 	font-weight: 500;
 }
 
-@media (max-width: 1320px) {
+@media (max-width: 1040px) {
 	.side-panel {
 		grid-column: 1;
 		justify-self: stretch;

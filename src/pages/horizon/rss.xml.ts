@@ -9,11 +9,15 @@ export async function GET() {
 		description: 'Horizon 每日精选资讯',
 		site: SITE.url + editionPath(),
 		customData: '<language>zh-CN</language>',
-		items: editions.map((d) => ({
-			title: 'Horizon · ' + issueLabel(issueKey(d)),
-			link: editionPath(issueKey(d)),
-			pubDate: new Date(d.date + 'T00:00:00+08:00'),
-			description: d.items.map((i) => i.title).join(' · ') || '本期暂无精选资讯。',
-		})),
+		items: editions.map((d) => {
+			const time =
+				d.edition === 'pm' ? '20:00:00' : d.edition === 'am' ? '08:00:00' : '00:00:00';
+			return {
+				title: 'Horizon · ' + issueLabel(issueKey(d)),
+				link: editionPath(issueKey(d)),
+				pubDate: new Date(`${d.date}T${time}+08:00`),
+				description: d.items.map((i) => i.title).join(' · ') || '本期暂无精选资讯。',
+			};
+		}),
 	});
 }
