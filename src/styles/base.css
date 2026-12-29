@@ -107,11 +107,6 @@ a:hover {
 	color: var(--color-text);
 }
 
-.section-header h2 svg {
-	color: var(--color-primary);
-	flex-shrink: 0;
-}
-
 .view-more {
 	display: inline-flex;
 	align-items: center;
@@ -145,12 +140,6 @@ a:hover {
 	grid-column: 1 / -1;
 	text-align: center;
 	padding: 4rem 2rem;
-}
-
-.empty-icon {
-	display: inline-flex;
-	margin-bottom: 1rem;
-	color: var(--color-text-muted);
 }
 
 .no-posts,

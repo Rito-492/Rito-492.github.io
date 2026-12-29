@@ -1,6 +1,5 @@
 ---
 import Layout from '../layouts/Layout.astro';
-import Icon from '../components/Icon.astro';
 import { getCollection } from 'astro:content';
 
 const projects = await getCollection('projects', ({ data }) => {
@@ -18,9 +17,6 @@ const sortedProjects = projects.sort((a, b) => {
 	<section class="projects-grid">
 		{sortedProjects.length === 0 ? (
 			<div class="empty-state">
-				<span class="empty-icon">
-					<Icon name="sprout" size={48} strokeWidth={1.5} />
-				</span>
 				<p class="no-projects">No projects yet.</p>
 			</div>
 		) : (

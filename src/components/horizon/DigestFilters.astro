@@ -1,5 +1,4 @@
 ---
-import Icon from '../Icon.astro';
 import { sourceLabel } from '../../lib/horizon/archive';
 import type { Digest } from '../../lib/horizon/schema';
 
@@ -23,10 +22,7 @@ const frequent = [...tags]
 
 <div class:list={['filters', { mobile }]} hidden>
 	<div class="side-panel-section">
-		<div class="side-panel-title">
-			<Icon name="layers" />
-			Sources
-		</div>
+		<div class="side-panel-title">Sources</div>
 		<div class="row" role="group" aria-label="资讯来源">
 			{['', ...sources].map((source) => (
 				<button type="button" class="side-panel-item" data-horizon-source={source}>
@@ -42,10 +38,7 @@ const frequent = [...tags]
 	</div>
 	{tags.size > 0 && (
 		<div class="side-panel-section tags">
-			<div class="side-panel-title">
-				<Icon name="tag" />
-				Tags
-			</div>
+			<div class="side-panel-title">Tags</div>
 			{!mobile && frequent.length > 0 && (
 				<div class="tag-cloud">
 					{frequent.map(([tag]) => (

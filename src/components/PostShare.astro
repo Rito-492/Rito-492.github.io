@@ -1,6 +1,4 @@
 ---
-import Icon from './Icon.astro';
-
 interface Props {
 	title: string;
 }
@@ -17,11 +15,9 @@ const { title } = Astro.props;
 			hidden
 			aria-label="复制文章链接"
 		>
-			<Icon name="link" size={16} />
 			<span class="post-share-label">Copy link</span>
 		</button>
 		<button type="button" class="post-share-btn" data-share-native hidden aria-label="分享文章">
-			<Icon name="share-2" size={16} />
 			<span class="post-share-label">Share</span>
 		</button>
 	</div>

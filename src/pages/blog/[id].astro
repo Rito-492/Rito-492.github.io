@@ -148,9 +148,7 @@ const jsonLd = {
 	<aside slot="right" class="side-panel" aria-label="文章分类">
 		{post.data.series && (
 			<div class="side-panel-section">
-				<div class="side-panel-title">
-					<Icon name="layers" /> Series
-				</div>
+				<div class="side-panel-title">Series</div>
 				<a
 					class="side-panel-item"
 					href={`/blog?series=${encodeURIComponent(post.data.series)}`}
@@ -161,9 +159,7 @@ const jsonLd = {
 		)}
 		{post.data.tags?.length > 0 && (
 			<div class="side-panel-section">
-				<div class="side-panel-title">
-					<Icon name="tag" /> Tags
-				</div>
+				<div class="side-panel-title">Tags</div>
 				<nav class="tag-cloud">
 					{post.data.tags.map((tag) => (
 						<a class="tag-pill" href={`/blog?tag=${encodeURIComponent(tag)}`}>

@@ -1,6 +1,4 @@
 ---
-import Icon from './Icon.astro';
-
 interface Props {
 	compact?: boolean;
 	tocHeadings: Array<{ depth: number; text: string; id: string }>;
@@ -19,7 +17,6 @@ const items = tocHeadings.filter((h) => h.depth >= 2 && h.depth <= 3);
 			aria-label="目录"
 			aria-expanded="false"
 		>
-			<Icon name="list" />
 			{compact ? 'Contents' : '目录'}
 		</button>
 		<nav

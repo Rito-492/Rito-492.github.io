@@ -23,7 +23,6 @@ const isExternal = (href: string) => href.startsWith('http');
 			target={isExternal(s.href) ? '_blank' : undefined}
 			rel={isExternal(s.href) ? 'noopener noreferrer' : undefined}
 		>
-			{s.id === 'email' && <Icon name="mail" size={16} />}
 			{s.id === 'github' && <Icon name="github" size={16} />}
 			<span>{s.label}</span>
 		</a>

@@ -51,12 +51,8 @@ const directions = [
 		<div class="masthead">
 			<h1>Horizon</h1>
 			<nav class="tools" aria-label="栏目工具">
-				<a href="/horizon/archive/">
-					<Icon name="calendar-days" />
-					Archive
-				</a>
+				<a href="/horizon/archive/">Archive</a>
 				<a href={rss} data-astro-reload>
-					<Icon name="rss" />
 					RSS
 				</a>
 			</nav>
@@ -126,7 +122,7 @@ const directions = [
 								aria-controls="digest-filters"
 								aria-expanded="false"
 							>
-								<Icon name="list-filter" /> Filters<span data-filter-count></span>
+								Filters<span data-filter-count></span>
 							</button>
 							<MobileToc
 								tocHeadings={headings.map((h) => ({
@@ -464,11 +460,6 @@ const directions = [
 		}
 		h2 {
 			margin: 0.85rem 0 0.6rem;
-		}
-	}
-	@media (max-width: 380px) {
-		.tools a :global(svg) {
-			display: none;
 		}
 	}
 	@media (max-width: 370px) {

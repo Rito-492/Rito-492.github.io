@@ -1,6 +1,4 @@
 ---
-import Icon from './Icon.astro';
-
 interface Props {
 	postTitle?: string;
 	tocHeadings?: Array<{ depth: number; text: string; id: string; count?: number }>;
@@ -10,10 +8,7 @@ const { postTitle = '', tocHeadings = [] } = Astro.props;
 ---
 
 <aside class="toc-sidebar side-panel">
-	<h3 class="side-panel-title">
-		<Icon name="book-open" />
-		{postTitle || 'Contents'}
-	</h3>
+	<h3 class="side-panel-title">{postTitle || 'Contents'}</h3>
 	<nav class="toc-nav" id="tocNav">
 		<ul>
 			{tocHeadings

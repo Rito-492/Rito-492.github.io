@@ -1,5 +1,4 @@
 ---
-import Icon from '../Icon.astro';
 import { readings, type Digest } from '../../lib/horizon/schema';
 
 interface Props {
@@ -17,11 +16,7 @@ const options = ['', ...readings]
 
 {options.length > 1 && (
 	<div class:list={['reading', 'side-panel-section', { mobile }]} hidden>
-		{!mobile && (
-			<div class="side-panel-title">
-				<Icon name="newspaper" /> Reading
-			</div>
-		)}
+		{!mobile && <div class="side-panel-title">Reading</div>}
 		<div role="group" aria-label="阅读层级">
 			{options.map(({ value, count }) => (
 				<button type="button" class="side-panel-item" data-horizon-reading={value}>

@@ -96,12 +96,6 @@
 	padding-left: 0.25rem;
 }
 
-.side-panel-title svg {
-	flex-shrink: 0;
-	width: 16px;
-	height: 16px;
-}
-
 /* 分区容器 */
 .side-panel-section {
 	margin-bottom: 1.5rem;
