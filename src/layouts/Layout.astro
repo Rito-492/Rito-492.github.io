@@ -1,7 +1,7 @@
 ---
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
-import SeoHead, { type EditionMeta } from '../components/SeoHead.astro';
+import SeoHead from '../components/SeoHead.astro';
 import ProfileCard from '../components/ProfileCard.astro';
 import MobileToc from '../components/MobileToc.astro';
 import ContentShell from '../components/ContentShell.astro';
@@ -14,7 +14,6 @@ import '../styles/layouts.css';
 
 export interface Props {
 	title: string;
-	editionMeta?: EditionMeta;
 	description?: string;
 	image?: string;
 	shareImage?: string;
@@ -31,7 +30,6 @@ export interface Props {
 
 const {
 	title,
-	editionMeta,
 	description = SITE.description,
 	image = '/og-image.png',
 	shareImage = '/share-icon.png',
@@ -54,7 +52,6 @@ const is404Page = Astro.url.pathname.replace(/\/$/, '').endsWith('/404');
 	<head>
 		<SeoHead
 			title={title}
-			editionMeta={editionMeta}
 			description={description}
 			image={image}
 			shareImage={shareImage}
@@ -114,11 +111,6 @@ const is404Page = Astro.url.pathname.replace(/\/$/, '').endsWith('/404');
 				bar.style.transform = `scaleX(${ratio})`;
 				backToTop.classList.toggle('visible', window.scrollY > 300);
 			};
-			// 展开分析、筛选资讯也会改变页面高度。
-			document.addEventListener('horizon:filter', syncProgress);
-			document.addEventListener('toggle', (event) => {
-				if (event.target instanceof Element && event.target.closest('[data-horizon]')) syncProgress();
-			}, true);
 
 			// 返回顶部（事件委托）
 			document.addEventListener('click', (e) => {
@@ -192,7 +184,7 @@ const is404Page = Astro.url.pathname.replace(/\/$/, '').endsWith('/404');
 				cachedTocLinks = Array.from(cachedTocNav.querySelectorAll<HTMLAnchorElement>('a'));
 				cachedHeadings = Array.from(
 					document.querySelectorAll<HTMLElement>(
-						'.post-content h2[id], .post-content h3[id], .about-content h2[id], .about-content h3[id], [data-digest-group]:not([hidden]) > h2[id]',
+						'.post-content h2[id], .post-content h3[id], .about-content h2[id], .about-content h3[id]',
 					),
 				);
 			};
@@ -262,7 +254,6 @@ const is404Page = Astro.url.pathname.replace(/\/$/, '').endsWith('/404');
 			};
 			document.addEventListener('astro:before-swap', clearTocCache);
 			document.addEventListener('astro:page-load', resetToc);
-			document.addEventListener('horizon:filter', resetToc);
 
 			// 侧栏溢出检测：竖向溢出时底部渐隐（悬停显示滚动条）
 			const markOverflowingPanels = () => {
@@ -289,7 +280,6 @@ const is404Page = Astro.url.pathname.replace(/\/$/, '').endsWith('/404');
 					});
 			};
 
-			document.addEventListener('horizon:filter', markOverflowingPanels);
 			document.addEventListener('astro:page-load', () => {
 				markOverflowingPanels();
 				markTruncatedItems();

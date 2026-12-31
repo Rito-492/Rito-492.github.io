@@ -5,5 +5,3 @@ src/content/blog
 package-lock.json
 public/
 tmp/
-_horizon/
-src/content/horizon

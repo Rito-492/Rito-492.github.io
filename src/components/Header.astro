@@ -7,10 +7,10 @@ export interface Props {
 const { title } = Astro.props;
 
 const path = Astro.url.pathname.replace(/\/$/, '') || '/';
-const navItems = [
+const navItems: Array<{ href: string; label: string; external?: boolean }> = [
 	{ href: '/', label: 'Home' },
 	{ href: '/blog', label: 'Blog' },
-	{ href: '/horizon', label: 'Horizon' },
+	{ href: 'https://rito-492.github.io/Horizon/', label: 'Horizon', external: true },
 	{ href: '/projects', label: 'Projects' },
 	{ href: '/about', label: 'About' },
 ];
@@ -36,8 +36,12 @@ const isActive = (href: string) =>
 					<li>
 						<a
 							href={item.href}
-							class:list={{ active: isActive(item.href) }}
-							aria-current={isActive(item.href) ? 'page' : undefined}
+							target={item.external ? '_blank' : undefined}
+							rel={item.external ? 'noopener noreferrer' : undefined}
+							class:list={{ active: !item.external && isActive(item.href) }}
+							aria-current={
+								!item.external && isActive(item.href) ? 'page' : undefined
+							}
 						>
 							<span>{item.label}</span>
 						</a>
@@ -284,16 +288,6 @@ const isActive = (href: string) =>
 	.mobile-menu-btn.active .hamburger::after {
 		top: 0;
 		transform: rotate(-45deg);
-	}
-
-	@media (max-width: 1320px) {
-		:global(body:has([data-horizon] .stats)) header {
-			background: var(--color-bg);
-		}
-
-		:global(body:has([data-horizon] .stats)) .header-backdrop {
-			display: none;
-		}
 	}
 
 	@media (max-width: 768px) {

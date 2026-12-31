@@ -1,15 +1,14 @@
 ---
 interface Props {
-	compact?: boolean;
 	tocHeadings: Array<{ depth: number; text: string; id: string }>;
 }
 
-const { tocHeadings, compact = false } = Astro.props;
+const { tocHeadings } = Astro.props;
 const items = tocHeadings.filter((h) => h.depth >= 2 && h.depth <= 3);
 ---
 
 {items.length > 0 && (
-	<div class:list={['mobile-toc', { compact }]}>
+	<div class="mobile-toc">
 		<button
 			class="mobile-toc-btn"
 			id="mobileTocBtn"
@@ -17,13 +16,9 @@ const items = tocHeadings.filter((h) => h.depth >= 2 && h.depth <= 3);
 			aria-label="目录"
 			aria-expanded="false"
 		>
-			{compact ? 'Contents' : '目录'}
+			目录
 		</button>
-		<nav
-			class="mobile-toc-panel"
-			id="mobileTocPanel"
-			aria-label={compact ? '资讯目录' : '文章目录'}
-		>
+		<nav class="mobile-toc-panel" id="mobileTocPanel" aria-label="文章目录">
 			<ul>
 				{items.map((h) => (
 					<li class={`depth-${h.depth}`}>
@@ -154,37 +149,16 @@ const items = tocHeadings.filter((h) => h.depth >= 2 && h.depth <= 3);
 		.mobile-toc {
 			display: contents;
 		}
-		.compact:not([hidden]) {
-			display: block;
-			margin-left: auto;
-		}
-		.compact[hidden] {
-			display: none;
-		}
-		.compact .mobile-toc-btn {
-			position: static;
-			font: inherit;
-			background: none;
-			padding: 0.4rem 0 0.4rem 0.5rem;
-			border: none;
-			box-shadow: none;
-		}
-		.compact .mobile-toc-panel {
-			position: absolute;
-			top: 100%;
-			right: 0;
-			bottom: auto;
-		}
 	}
 
 	@media (max-width: 768px) {
-		.mobile-toc:not(.compact) .mobile-toc-btn {
+		.mobile-toc-btn {
 			right: 1.25rem;
 			bottom: calc(4.85rem + env(safe-area-inset-bottom));
 			padding: 0.6rem 0.9rem;
 		}
 
-		.mobile-toc:not(.compact) .mobile-toc-panel {
+		.mobile-toc-panel {
 			right: 1.25rem;
 			bottom: calc(8.35rem + env(safe-area-inset-bottom));
 		}

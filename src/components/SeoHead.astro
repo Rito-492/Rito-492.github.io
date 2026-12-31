@@ -2,12 +2,7 @@
 import { ClientRouter } from 'astro:transitions';
 import { SITE } from '../config';
 
-export interface EditionMeta {
-	canonical: string;
-	rss: string;
-}
 interface Props {
-	editionMeta?: EditionMeta;
 	title: string;
 	description?: string;
 	image?: string;
@@ -22,7 +17,6 @@ interface Props {
 
 const {
 	title,
-	editionMeta,
 	description = SITE.description,
 	image = '/og-image.png',
 	shareImage = '/share-icon.png',
@@ -33,7 +27,7 @@ const {
 	jsonLd,
 	licenseUrl,
 } = Astro.props;
-const canonical = SITE.url + (editionMeta?.canonical ?? Astro.url.pathname);
+const canonical = SITE.url + Astro.url.pathname;
 const ogImage = image.startsWith('http') ? image : `${SITE.url}${image}`;
 const shareIcon = shareImage.startsWith('http') ? shareImage : `${SITE.url}${shareImage}`;
 const isDefaultOgImage = image === '/og-image.png';
@@ -95,9 +89,6 @@ const isDefaultOgImage = image === '/og-image.png';
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
 
 <!-- RSS -->
-{editionMeta && (
-	<link rel="alternate" type="application/rss+xml" title="Horizon" href={editionMeta.rss} />
-)}
 <link rel="alternate" type="application/rss+xml" title={SITE.title} href="/rss.xml" />
 <meta name="generator" content={Astro.generator} />
 
