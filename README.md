@@ -1,6 +1,6 @@
 # [rito-492.github.io](https://rito-492.github.io/)
 
-[博客](https://rito-492.github.io/blog/) · [Horizon](https://rito-492.github.io/Horizon/) · [项目](https://rito-492.github.io/projects/) · [关于](https://rito-492.github.io/about/)
+[博客](https://rito-492.github.io/blog/) · [Horizon](https://horizon.rito-492.top/) · [项目](https://rito-492.github.io/projects/) · [关于](https://rito-492.github.io/about/)
 
 本站使用 Astro 构建，文章和项目用 Markdown 编写。也可通过 [rito-492.top](https://rito-492.top/) 访问。
 
