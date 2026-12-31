@@ -17,7 +17,11 @@ export interface Props {
 	editionMeta?: EditionMeta;
 	description?: string;
 	image?: string;
+	shareImage?: string;
 	type?: 'website' | 'article';
+	publishedTime?: string;
+	modifiedTime?: string;
+	tags?: string[];
 	jsonLd?: Record<string, unknown>;
 	licenseUrl?: string;
 	showProfile?: boolean;
@@ -30,7 +34,11 @@ const {
 	editionMeta,
 	description = SITE.description,
 	image = '/og-image.png',
+	shareImage = '/share-icon.png',
 	type = 'website',
+	publishedTime,
+	modifiedTime,
+	tags,
 	jsonLd,
 	licenseUrl,
 	showProfile = false,
@@ -49,7 +57,11 @@ const is404Page = Astro.url.pathname.replace(/\/$/, '').endsWith('/404');
 			editionMeta={editionMeta}
 			description={description}
 			image={image}
+			shareImage={shareImage}
 			type={type}
+			publishedTime={publishedTime}
+			modifiedTime={modifiedTime}
+			tags={tags}
 			jsonLd={jsonLd}
 			licenseUrl={licenseUrl}
 		/>

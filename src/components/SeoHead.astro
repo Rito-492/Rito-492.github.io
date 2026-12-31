@@ -11,7 +11,11 @@ interface Props {
 	title: string;
 	description?: string;
 	image?: string;
+	shareImage?: string;
 	type?: 'website' | 'article';
+	publishedTime?: string;
+	modifiedTime?: string;
+	tags?: string[];
 	jsonLd?: Record<string, unknown>;
 	licenseUrl?: string;
 }
@@ -21,15 +25,82 @@ const {
 	editionMeta,
 	description = SITE.description,
 	image = '/og-image.png',
+	shareImage = '/share-icon.png',
 	type = 'website',
+	publishedTime,
+	modifiedTime,
+	tags,
 	jsonLd,
 	licenseUrl,
 } = Astro.props;
 const canonical = SITE.url + (editionMeta?.canonical ?? Astro.url.pathname);
 const ogImage = image.startsWith('http') ? image : `${SITE.url}${image}`;
+const shareIcon = shareImage.startsWith('http') ? shareImage : `${SITE.url}${shareImage}`;
+const isDefaultOgImage = image === '/og-image.png';
 ---
 
 <meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>{title}</title>
+
+<!-- Basic Meta Tags（置于 <head> 顶部，确保轻量/旧版社交爬虫在首 1.5 KB 内读到） -->
+<meta name="description" content={description} />
+<meta name="author" content={SITE.author} />
+<link rel="canonical" href={canonical} />
+{licenseUrl && <link rel="license" href={licenseUrl} />}
+
+<!-- Schema.org / 腾讯系（QQ / QQ 空间）抓取元数据 -->
+<meta itemprop="name" content={title} />
+<meta itemprop="description" content={description} />
+<meta itemprop="image" content={shareIcon} />
+
+<!-- Open Graph / Facebook -->
+<meta property="og:type" content={type} />
+<meta property="og:site_name" content={SITE.title} />
+<meta property="og:url" content={canonical} />
+<meta property="og:title" content={title} />
+<meta property="og:description" content={description} />
+<meta property="og:image" content={ogImage} />
+{isDefaultOgImage && (
+	<>
+		<meta property="og:image:type" content="image/png" />
+		<meta property="og:image:width" content="1200" />
+		<meta property="og:image:height" content="630" />
+	</>
+)}
+<meta property="og:image:alt" content={title} />
+<meta property="og:locale" content="zh_CN" />
+{type === 'article' && (
+	<>
+		{publishedTime && <meta property="article:published_time" content={publishedTime} />}
+		{modifiedTime && <meta property="article:modified_time" content={modifiedTime} />}
+		<meta property="article:author" content={SITE.author} />
+		{tags?.map((tag) => (
+			<meta property="article:tag" content={tag} />
+		))}
+	</>
+)}
+
+<!-- Twitter Card -->
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content={title} />
+<meta name="twitter:description" content={description} />
+<meta name="twitter:image" content={ogImage} />
+<meta name="twitter:image:alt" content={title} />
+
+<!-- Icons -->
+<link rel="shortcut icon" href="/favicon-32x32.png" />
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
+<link rel="icon" type="image/png" sizes="512x512" href="/share-icon.png" />
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+
+<!-- RSS -->
+{editionMeta && (
+	<link rel="alternate" type="application/rss+xml" title="Horizon" href={editionMeta.rss} />
+)}
+<link rel="alternate" type="application/rss+xml" title={SITE.title} href="/rss.xml" />
+<meta name="generator" content={Astro.generator} />
+
 <script is:inline>
 	// 主题预置（防闪烁）：在首屏渲染前应用用户手动选择的浅/深色；无选择则跟随系统
 	(function () {
@@ -41,14 +112,10 @@ const ogImage = image.startsWith('http') ? image : `${SITE.url}${image}`;
 		} catch (e) {}
 	})();
 </script>
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <!-- 客户端路由 + 页面过渡（默认 crossfade）；页面脚本一律用 astro:page-load 重新初始化，见 AGENTS.md -->
 <ClientRouter />
-<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
-<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
-<meta name="generator" content={Astro.generator} />
 
-<!-- 字体引入：JetBrains Mono + 霞鹜文楷（TODO：自托管，见 AGENTS.md 待办） -->
+<!-- 字体引入：JetBrains Mono + 霞鹜文楷（后续可自托管） -->
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link
@@ -60,33 +127,5 @@ const ogImage = image.startsWith('http') ? image : `${SITE.url}${image}`;
 	rel="stylesheet"
 	href="https://cdn.jsdelivr.net/npm/@callmebill/lxgw-wenkai-web@latest/style.css"
 />
-
-<!-- Basic Meta Tags -->
-<meta name="description" content={description} />
-<meta name="author" content={SITE.author} />
-<link rel="canonical" href={canonical} />
-{licenseUrl && <link rel="license" href={licenseUrl} />}
-
-<!-- Open Graph / Facebook -->
-<meta property="og:type" content={type} />
-<meta property="og:url" content={canonical} />
-<meta property="og:title" content={title} />
-<meta property="og:description" content={description} />
-<meta property="og:image" content={ogImage} />
-<meta property="og:locale" content="zh_CN" />
-
-<!-- Twitter Card -->
-<meta name="twitter:card" content="summary_large_image" />
-<meta name="twitter:title" content={title} />
-<meta name="twitter:description" content={description} />
-<meta name="twitter:image" content={ogImage} />
-
-<!-- RSS -->
-{editionMeta && (
-	<link rel="alternate" type="application/rss+xml" title="Horizon" href={editionMeta.rss} />
-)}
-<link rel="alternate" type="application/rss+xml" title={SITE.title} href="/rss.xml" />
-
-<title>{title}</title>
 
 {jsonLd && <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />}
