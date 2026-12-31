@@ -22,7 +22,11 @@ const sortedProjects = projects.sort((a, b) => {
 		) : (
 			sortedProjects.map((project) => (
 				<a
-					href={project.data.github}
+					href={
+						project.id === 'horizon' && project.data.link
+							? project.data.link
+							: project.data.github
+					}
 					target="_blank"
 					rel="noopener noreferrer"
 					class="project-card"
